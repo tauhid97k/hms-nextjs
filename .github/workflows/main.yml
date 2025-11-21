@@ -122,7 +122,7 @@ jobs:
             fi
 
             echo "📦 Installing dependencies..."
-            npm ci --ignore-scripts
+            npm install
 
             echo "🏗️ Building Next.js app..."
             npm run build
