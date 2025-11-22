@@ -16,6 +16,7 @@ env:
   UPLOAD_PATH: ${{ secrets.PRD_UPLOAD_PATH }}
   SSH_KEY: ${{ secrets.PRD_SSH_KEY }}
   GIT_REPO: ${{ secrets.GIT_REPO }}
+  DATABASE_URL: ${{ secrets.POSTGRES_DB }}
 
 jobs:
   env:
@@ -36,6 +37,13 @@ jobs:
           echo "🔐 Creating .env file..."
           printf "NODE_ENV=production\n" > .env
           printf "NEXT_PUBLIC_APP_NAME=%s\n" "${{ env.APP_NAME }}" >> .env
+          printf "DATABASE_URL=%s\n" "${{ env.DATABASE_URL }}" >> .env
+          printf "BETTER_AUTH_SECRET=%s\n" "p9KfA7xJ2qLwZ8eRt4MhC1vBn6YsUdQ0" >> .env
+          printf "BETTER_AUTH_URL=%s\n" "http://localhost:3000" >> .env
+          printf "REDIS_HOST=%s\n" "localhost" >> .env
+          printf "REDIS_PORT=%s\n" "6379" >> .env
+          printf "REDIS_PASSWORD=%s\n" "" >> .env
+          printf "REDIS_DB=%s\n" "0" >> .env
 
           echo "✅ .env file created:"
           cat .env
