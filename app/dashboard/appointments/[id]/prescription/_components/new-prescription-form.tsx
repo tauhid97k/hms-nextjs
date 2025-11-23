@@ -1,5 +1,3 @@
-"use client";
-
 import { PrescriptionForm } from "@/app/dashboard/appointments/_components/prescription-form";
 import { PrescriptionPatientCard } from "@/app/dashboard/appointments/_components/prescription-patient-card";
 import type {
@@ -8,17 +6,6 @@ import type {
   MedicineInstruction,
   TestType,
 } from "@/lib/dataTypes";
-import { client } from "@/lib/orpc";
-import { createPrescriptionSchema } from "@/schema/prescriptionSchema";
-import { createSafeClient } from "@orpc/client";
-import { useRouter } from "next/navigation";
-import { useState } from "react";
-import { toast } from "sonner";
-import type { InferType } from "yup";
-
-const safeClient = createSafeClient(client);
-
-type CreatePrescriptionData = InferType<typeof createPrescriptionSchema>;
 
 type NewPrescriptionFormProps = {
   appointment: AppointmentForPrescription;
@@ -33,27 +20,6 @@ export function NewPrescriptionForm({
   instructions,
   testTypes,
 }: NewPrescriptionFormProps) {
-  const router = useRouter();
-  const [isLoading, setIsLoading] = useState(false);
-
-  const handleSubmit = async (data: CreatePrescriptionData) => {
-    setIsLoading(true);
-    const { error } = await safeClient.prescriptions.create(data);
-
-    if (error) {
-      toast.error(error.message || "Failed to create prescription");
-      setIsLoading(false);
-    } else {
-      toast.success("Prescription created successfully");
-      router.push(`/dashboard/appointments`);
-      router.refresh();
-    }
-  };
-
-  const handleCancel = () => {
-    router.back();
-  };
-
   // Extract doctorId from appointment
   const doctorId = appointment.doctor.id;
 
@@ -77,9 +43,6 @@ export function NewPrescriptionForm({
           medicines={medicines}
           instructions={instructions}
           testTypes={testTypes}
-          onSubmit={handleSubmit}
-          onCancel={handleCancel}
-          isLoading={isLoading}
         />
       </div>
     </div>

@@ -51,7 +51,7 @@ export const createPrescription = protectedOS
         },
       });
 
-      // Create prescription items
+      // Create prescription items (medicines)
       if (input.items && input.items.length > 0) {
         await tx.prescription_items.createMany({
           data: input.items.map((item) => ({
@@ -60,11 +60,24 @@ export const createPrescription = protectedOS
             instructionId: item.instructionId,
             duration: item.duration,
             notes: item.notes,
+            isOptional: item.isOptional || false,
           })),
         });
       }
 
-      // Return prescription with items
+      // Create prescription tests
+      if (input.tests && input.tests.length > 0) {
+        await tx.prescription_tests.createMany({
+          data: input.tests.map((test) => ({
+            prescriptionId: newPrescription.id,
+            testTypeId: test.testTypeId,
+            notes: test.notes,
+            isOptional: test.isOptional || false,
+          })),
+        });
+      }
+
+      // Return prescription with items and tests
       return tx.prescriptions.findUnique({
         where: { id: newPrescription.id },
         include: {
@@ -72,6 +85,11 @@ export const createPrescription = protectedOS
             include: {
               medicine: true,
               instruction: true,
+            },
+          },
+          tests: {
+            include: {
+              testType: true,
             },
           },
           doctor: {
@@ -103,6 +121,11 @@ export const getPrescriptionByAppointment = os
           include: {
             medicine: true,
             instruction: true,
+          },
+        },
+        tests: {
+          include: {
+            testType: true,
           },
         },
         doctor: {
@@ -166,6 +189,11 @@ export const getPrescriptionsByPatient = os
               instruction: true,
             },
           },
+          tests: {
+            include: {
+              testType: true,
+            },
+          },
           doctor: {
             include: {
               user: true,
@@ -195,4 +223,249 @@ export const getPrescriptionsByPatient = os
         totalPages: Math.ceil(total / limit),
       },
     };
+  });
+
+// Get all prescriptions with pagination, search, and filters
+export const getAllPrescriptions = protectedOS
+  .route({
+    method: "GET",
+    path: "/prescriptions",
+    summary: "Get all prescriptions with pagination",
+  })
+  .input(
+    paginationSchema.concat(
+      object({
+        search: string().optional().default(""),
+        doctorId: string().optional().default(""),
+      }),
+    ),
+  )
+  .handler(async ({ input }) => {
+    const { skip, take, page, limit } = getPaginationQuery(input);
+
+    // Build where clause
+    const where: Prisma.prescriptionsWhereInput = {};
+
+    // Search filter (patient name or doctor name)
+    if (input.search) {
+      where.OR = [
+        {
+          appointment: {
+            patient: {
+              name: { contains: input.search, mode: "insensitive" },
+            },
+          },
+        },
+        {
+          doctor: {
+            user: {
+              name: { contains: input.search, mode: "insensitive" },
+            },
+          },
+        },
+      ];
+    }
+
+    // Doctor filter
+    if (input.doctorId) {
+      where.doctorId = input.doctorId;
+    }
+
+    const [prescriptions, total] = await prisma.$transaction([
+      prisma.prescriptions.findMany({
+        where,
+        skip,
+        take,
+        include: {
+          items: {
+            include: {
+              medicine: true,
+              instruction: true,
+            },
+          },
+          tests: {
+            include: {
+              testType: true,
+            },
+          },
+          doctor: {
+            include: {
+              user: true,
+              department: true,
+            },
+          },
+          appointment: {
+            include: {
+              patient: true,
+            },
+          },
+        },
+        orderBy: { createdAt: "desc" },
+      }),
+      prisma.prescriptions.count({ where }),
+    ]);
+
+    return {
+      data: prescriptions,
+      meta: {
+        page,
+        limit,
+        total,
+        totalPages: Math.ceil(total / limit),
+      },
+    };
+  });
+
+// Get single prescription by ID
+export const getPrescriptionById = protectedOS
+  .route({
+    method: "GET",
+    path: "/prescriptions/:id",
+    summary: "Get prescription by ID",
+  })
+  .input(string().required())
+  .handler(async ({ input }) => {
+    const prescription = await prisma.prescriptions.findUnique({
+      where: { id: input },
+      include: {
+        items: {
+          include: {
+            medicine: true,
+            instruction: true,
+          },
+        },
+        tests: {
+          include: {
+            testType: true,
+          },
+        },
+        doctor: {
+          include: {
+            user: true,
+            department: true,
+          },
+        },
+        appointment: {
+          include: {
+            patient: true,
+          },
+        },
+      },
+    });
+
+    if (!prescription) {
+      throw new Error("Prescription not found");
+    }
+
+    return prescription;
+  });
+
+// Update prescription
+export const updatePrescription = protectedOS
+  .route({
+    method: "PATCH",
+    path: "/prescriptions/:id",
+    summary: "Update prescription",
+  })
+  .input(
+    object({
+      id: string().required(),
+    }).concat(createPrescriptionSchema),
+  )
+  .handler(async ({ input, context }) => {
+    const { id, items, tests, ...prescriptionData } = input;
+
+    // Update prescription with items and tests in a transaction
+    const prescription = await prisma.$transaction(async (tx) => {
+      // Update prescription
+      await tx.prescriptions.update({
+        where: { id },
+        data: {
+          ...prescriptionData,
+          initiatedBy: context.user.id,
+        },
+      });
+
+      // Delete existing items and tests
+      await tx.prescription_items.deleteMany({
+        where: { prescriptionId: id },
+      });
+      await tx.prescription_tests.deleteMany({
+        where: { prescriptionId: id },
+      });
+
+      // Create new items
+      if (items && items.length > 0) {
+        await tx.prescription_items.createMany({
+          data: items.map((item) => ({
+            prescriptionId: id,
+            medicineId: item.medicineId,
+            instructionId: item.instructionId,
+            duration: item.duration,
+            notes: item.notes,
+            isOptional: item.isOptional || false,
+          })),
+        });
+      }
+
+      // Create new tests
+      if (tests && tests.length > 0) {
+        await tx.prescription_tests.createMany({
+          data: tests.map((test) => ({
+            prescriptionId: id,
+            testTypeId: test.testTypeId,
+            notes: test.notes,
+            isOptional: test.isOptional || false,
+          })),
+        });
+      }
+
+      // Return updated prescription with relations
+      return await tx.prescriptions.findUnique({
+        where: { id },
+        include: {
+          items: {
+            include: {
+              medicine: true,
+              instruction: true,
+            },
+          },
+          tests: {
+            include: {
+              testType: true,
+            },
+          },
+          doctor: {
+            include: {
+              user: true,
+              department: true,
+            },
+          },
+          appointment: {
+            include: {
+              patient: true,
+            },
+          },
+        },
+      });
+    });
+
+    return prescription;
+  });
+
+// Delete prescription
+export const deletePrescription = protectedOS
+  .route({
+    method: "DELETE",
+    path: "/prescriptions/:id",
+    summary: "Delete prescription",
+  })
+  .input(string().required())
+  .handler(async ({ input }) => {
+    // Delete prescription (cascade will delete items and tests)
+    await prisma.prescriptions.delete({
+      where: { id: input },
+    });
+
+    return { success: true };
   });

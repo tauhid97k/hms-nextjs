@@ -266,8 +266,20 @@ export type PrescriptionItem = {
   instructionId: string | null;
   duration: string | null;
   notes: string | null;
+  isOptional: boolean;
   medicine?: Medicine;
   instruction?: MedicineInstruction | null;
+};
+
+// Prescription Test
+export type PrescriptionTest = {
+  id: string;
+  prescriptionId: string;
+  testTypeId: string;
+  notes: string | null;
+  isOptional: boolean;
+  createdAt: string | Date;
+  testType?: TestType;
 };
 
 // Prescription
@@ -279,6 +291,7 @@ export type Prescription = {
   followUpDate: string | Date | null;
   createdAt: string | Date;
   items?: PrescriptionItem[];
+  tests?: PrescriptionTest[];
   doctor?: Employee;
 };
 

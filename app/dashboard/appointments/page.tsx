@@ -28,11 +28,7 @@ export default async function AppointmentsPage(props: {
 
   // Fetch all data in parallel
   const [doctorsData, appointmentsData, paymentMethods] = await Promise.all([
-    client.doctors.getAll({
-      page: 1,
-      limit: 100,
-      isAvailable: "true",
-    }),
+    client.doctors.getAll(),
     client.appointments.getAll({
       page,
       limit,

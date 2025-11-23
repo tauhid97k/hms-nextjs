@@ -48,8 +48,12 @@ import { getPaymentMethods } from "./paymentMethods";
 import { createPayment, getBillWithPayments } from "./payments";
 import {
   createPrescription,
+  deletePrescription,
+  getAllPrescriptions,
   getPrescriptionByAppointment,
+  getPrescriptionById,
   getPrescriptionsByPatient,
+  updatePrescription,
 } from "./prescriptions";
 import {
   createSpecialization,
@@ -139,7 +143,11 @@ export const router = {
     getAll: getMedicineInstructions,
   },
   prescriptions: {
+    getAll: getAllPrescriptions,
+    getOne: getPrescriptionById,
     create: createPrescription,
+    update: updatePrescription,
+    delete: deletePrescription,
     getByAppointment: getPrescriptionByAppointment,
     getByPatient: getPrescriptionsByPatient,
   },

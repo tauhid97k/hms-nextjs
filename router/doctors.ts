@@ -1,7 +1,6 @@
 import { getPaginationQuery } from "@/lib/pagination";
 import prisma from "@/lib/prisma";
 import { Prisma } from "@/prisma/generated/client";
-import { paginationSchema } from "@/schema/paginationSchema";
 import { os } from "@orpc/server";
 import { hashPassword } from "better-auth/crypto";
 import { array, boolean, mixed, number, object, string } from "yup";
@@ -14,23 +13,34 @@ export const getDoctors = os
     summary: "Get all doctors",
   })
   .input(
-    paginationSchema.concat(
-      object({
-        search: string().optional(),
-        departmentId: string().optional(),
-        specializationId: string().optional(),
-        isAvailable: string().optional(), // "true" | "false" | "all"
-      }),
-    ),
+    object({
+      page: number().integer().min(1).optional().default(1),
+      limit: number().integer().min(10).max(100).optional().default(10),
+      search: string().optional().default(""),
+      departmentId: string().optional().default(""),
+      specializationId: string().optional().default(""),
+      isAvailable: string().optional().default("all"), // "true" | "false" | "all"
+    })
+      .optional()
+      .default(undefined),
   )
   .handler(async ({ input }) => {
-    const { skip, take } = getPaginationQuery(input);
+    // Provide defaults if input is undefined
+    const params = input ?? {
+      page: 1,
+      limit: 10,
+      search: "",
+      departmentId: "",
+      specializationId: "",
+      isAvailable: "all",
+    };
+    const { skip, take } = getPaginationQuery(params);
 
     // Build AND conditions array
     const andConditions: Prisma.employeesWhereInput[] = [];
 
     // Search filter
-    if (input.search) {
+    if (params.search) {
       andConditions.push({
         OR: [
           {
@@ -38,13 +48,13 @@ export const getDoctors = os
               OR: [
                 {
                   name: {
-                    contains: input.search,
+                    contains: params.search,
                     mode: "insensitive" as const,
                   },
                 },
                 {
                   email: {
-                    contains: input.search,
+                    contains: params.search,
                     mode: "insensitive" as const,
                   },
                 },
@@ -53,7 +63,7 @@ export const getDoctors = os
           },
           {
             qualification: {
-              contains: input.search,
+              contains: params.search,
               mode: "insensitive" as const,
             },
           },
@@ -62,25 +72,25 @@ export const getDoctors = os
     }
 
     // Department filter
-    if (input.departmentId && input.departmentId !== "all") {
+    if (params.departmentId && params.departmentId !== "all") {
       andConditions.push({
-        departmentId: input.departmentId,
+        departmentId: params.departmentId,
       });
     }
 
     // Specialization filter
-    if (input.specializationId && input.specializationId !== "all") {
+    if (params.specializationId && params.specializationId !== "all") {
       andConditions.push({
         employeeSpecializations: {
-          some: { specializationId: input.specializationId },
+          some: { specializationId: params.specializationId },
         },
       });
     }
 
     // Availability filter
-    if (input.isAvailable && input.isAvailable !== "all") {
+    if (params.isAvailable && params.isAvailable !== "all") {
       andConditions.push({
-        isAvailable: input.isAvailable === "true",
+        isAvailable: params.isAvailable === "true",
       });
     }
 
@@ -131,8 +141,8 @@ export const getDoctors = os
     return {
       data: doctors,
       meta: {
-        page: input.page,
-        limit: input.limit,
+        page: params.page,
+        limit: params.limit,
         total,
       },
     };

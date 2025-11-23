@@ -1,19 +1,35 @@
-import { array, date, object, string } from "yup";
+import { array, boolean, date, object, string } from "yup";
 
-// Prescription Item Schema
+// Prescription Item Schema (Medicines)
 export const prescriptionItemSchema = object({
   medicineId: string().required("Medicine is required"),
   instructionId: string().nullable().optional(),
   duration: string().nullable().optional(),
   notes: string().nullable().optional(),
+  isOptional: boolean().default(false),
+});
+
+// Prescription Test Schema
+export const prescriptionTestSchema = object({
+  testTypeId: string().required("Test is required"),
+  notes: string().nullable().optional(),
+  isOptional: boolean().default(false),
 });
 
 // Create Prescription Schema
 export const createPrescriptionSchema = object({
   appointmentId: string().required("Appointment is required"),
   doctorId: string().required("Doctor is required"),
-  notes: string().nullable().optional(),
-  followUpDate: date().nullable().optional(),
-  items: array(prescriptionItemSchema).optional().default([]),
-  testTypeIds: array(string().required()).optional().default([]),
+  notes: string().nullable().defined(),
+  followUpDate: date().nullable().defined(),
+  items: array(prescriptionItemSchema).defined().default([]),
+  tests: array(prescriptionTestSchema).defined().default([]),
+});
+
+// Update Prescription Schema
+export const updatePrescriptionSchema = object({
+  notes: string().nullable().defined(),
+  followUpDate: date().nullable().defined(),
+  items: array(prescriptionItemSchema).defined().default([]),
+  tests: array(prescriptionTestSchema).defined().default([]),
 });

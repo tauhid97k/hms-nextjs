@@ -459,6 +459,7 @@ model prescriptions {
   doctor          employees            @relation(fields: [doctorId], references: [id])
   initiatedByUser users                @relation("InitiatedPrescriptions", fields: [initiatedBy], references: [id])
   items           prescription_items[]
+  tests           prescription_tests[]
 
   @@index([doctorId])
   @@index([createdAt])
@@ -472,12 +473,27 @@ model prescription_items {
   instructionId  String?
   duration       String?
   notes          String?
+  isOptional     Boolean                @default(false)
   prescription   prescriptions          @relation(fields: [prescriptionId], references: [id], onDelete: Cascade)
   medicine       medicines              @relation(fields: [medicineId], references: [id])
   instruction    medicine_instructions? @relation(fields: [instructionId], references: [id])
 
   @@index([prescriptionId])
   @@index([medicineId])
+}
+
+model prescription_tests {
+  id             String        @id @default(ulid())
+  prescriptionId String
+  testTypeId     String
+  notes          String?
+  isOptional     Boolean       @default(false)
+  createdAt      DateTime      @default(now())
+  prescription   prescriptions @relation(fields: [prescriptionId], references: [id], onDelete: Cascade)
+  testType       test_types    @relation(fields: [testTypeId], references: [id])
+
+  @@index([prescriptionId])
+  @@index([testTypeId])
 }
 
 model labs {
@@ -498,19 +514,20 @@ model labs {
 }
 
 model test_types {
-  id          String          @id @default(ulid())
-  name        String
-  labId       String?
-  code        String          @unique
-  price       Float
-  templateId  String?
-  description String?
-  isActive    Boolean         @default(true)
-  createdAt   DateTime        @default(now())
-  updatedAt   DateTime        @updatedAt
-  lab         labs?           @relation(fields: [labId], references: [id])
-  template    test_templates? @relation(fields: [templateId], references: [id])
-  testOrders  test_orders[]
+  id                String               @id @default(ulid())
+  name              String
+  labId             String?
+  code              String               @unique
+  price             Float
+  templateId        String?
+  description       String?
+  isActive          Boolean              @default(true)
+  createdAt         DateTime             @default(now())
+  updatedAt         DateTime             @updatedAt
+  lab               labs?                @relation(fields: [labId], references: [id])
+  template          test_templates?      @relation(fields: [templateId], references: [id])
+  testOrders        test_orders[]
+  prescriptionTests prescription_tests[]
 
   @@index([code])
   @@index([labId])

@@ -9,5 +9,6 @@
     "Stylesheet",
     "usehooks",
     "vaul"
-  ]
+  ],
+  "prisma.pinToPrisma6": true
 }
