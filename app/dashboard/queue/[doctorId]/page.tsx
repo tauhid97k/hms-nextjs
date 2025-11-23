@@ -1,6 +1,6 @@
 import { client } from "@/lib/orpc";
-import { DoctorQueueDetail } from "./_components/doctor-queue-detail";
 import { notFound } from "next/navigation";
+import { DoctorQueueDetail } from "../_components/doctor-queue-detail";
 
 export const dynamic = "force-dynamic";
 

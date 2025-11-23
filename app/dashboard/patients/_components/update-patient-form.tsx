@@ -1,12 +1,9 @@
 "use client";
 
-import { useForm, Controller } from "react-hook-form";
-import { yupResolver } from "@hookform/resolvers/yup";
 import { Button } from "@/components/ui/button";
-import { Field, FieldLabel, FieldError } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Field, FieldError, FieldLabel } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
 import {
   Select,
   SelectContent,
@@ -14,85 +11,79 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { createPatientSchema, updatePatientSchema } from "@/schema/patientSchema";
-import type { InferType } from "yup";
+import { Textarea } from "@/components/ui/textarea";
 import type { Patient } from "@/lib/dataTypes";
+import { client } from "@/lib/orpc";
+import { updatePatientSchema } from "@/schema/patientSchema";
+import { yupResolver } from "@hookform/resolvers/yup";
+import { createSafeClient } from "@orpc/client";
+import { useRouter } from "next/navigation";
+import { Controller, useForm } from "react-hook-form";
+import { toast } from "sonner";
+import type { InferType } from "yup";
 
-type CreatePatientFormData = InferType<typeof createPatientSchema>;
+const safeClient = createSafeClient(client);
+
 type UpdatePatientFormData = InferType<typeof updatePatientSchema>;
 
-type PatientFormProps =
-  | {
-      mode: "create";
-      patient?: never;
-      onSubmit: (data: CreatePatientFormData) => Promise<void>;
-      onCancel: () => void;
-      isLoading: boolean;
-    }
-  | {
-      mode: "edit";
-      patient: Patient;
-      onSubmit: (data: UpdatePatientFormData) => Promise<void>;
-      onCancel: () => void;
-      isLoading: boolean;
-    };
+type UpdatePatientFormProps = {
+  patient: Patient;
+};
 
-export function PatientForm({
-  mode,
-  patient,
-  onSubmit,
-  onCancel,
-  isLoading,
-}: PatientFormProps) {
-  const form = useForm<CreatePatientFormData | UpdatePatientFormData>({
-    resolver: yupResolver((mode === "create" ? createPatientSchema : updatePatientSchema) as any) as any,
-    defaultValues: mode === "create"
-      ? {
-          name: "",
-          age: "" as any,
-          phone: "",
-          gender: null,
-          bloodGroup: null,
-          email: "",
-          address: "",
-          notes: "",
-          isActive: true,
-        }
-      : {
-          name: patient?.name || "",
-          age: patient?.age || ("" as any),
-          phone: patient?.phone || "",
-          gender: patient?.gender || null,
-          bloodGroup: patient?.bloodGroup || null,
-          email: patient?.email || "",
-          address: patient?.address || "",
-          notes: patient?.notes || "",
-          isActive: patient?.isActive ?? true,
-        },
+export function UpdatePatientForm({ patient }: UpdatePatientFormProps) {
+  const router = useRouter();
+  const form = useForm({
+    resolver: yupResolver(updatePatientSchema),
+    defaultValues: {
+      name: patient.name,
+      age: patient.age,
+      phone: patient.phone,
+      gender: patient.gender,
+      bloodGroup: patient.bloodGroup,
+      email: patient.email,
+      address: patient.address,
+      notes: patient.notes,
+      isActive: patient.isActive,
+    },
   });
 
-  const handleSubmit = async (data: CreatePatientFormData | UpdatePatientFormData) => {
-    if (mode === "create") {
-      await onSubmit(data as CreatePatientFormData);
-      form.reset();
+  const handleSubmit = async (data: UpdatePatientFormData) => {
+    const { error } = await safeClient.patients.update({
+      id: patient.id,
+      ...data,
+    });
+
+    if (error) {
+      toast.error(error.message || "Failed to update patient");
+      throw error;
     } else {
-      await onSubmit(data as UpdatePatientFormData);
+      toast.success("Patient updated successfully");
+      router.push(`/dashboard/patients/${patient.id}`);
     }
   };
 
+  const handleCancel = () => {
+    router.back();
+  };
+
+  const { isSubmitting } = form.formState;
+
   return (
     <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-6">
-      <fieldset disabled={isLoading} className="space-y-6">
+      <fieldset disabled={isSubmitting} className="space-y-6">
         {/* Name */}
         <Controller
           name="name"
           control={form.control}
           render={({ field, fieldState }) => (
             <Field data-invalid={fieldState.invalid}>
-              <FieldLabel>
-                Full Name <span className="text-destructive">*</span>
-              </FieldLabel>
-              <Input {...field} placeholder="e.g., John Doe" autoFocus />
+              <FieldLabel>Full Name</FieldLabel>
+              <Input
+                {...field}
+                value={field.value || ""}
+                placeholder="e.g., John Doe"
+                autoFocus
+              />
               <FieldError errors={[fieldState.error]} />
             </Field>
           )}
@@ -105,16 +96,14 @@ export function PatientForm({
             control={form.control}
             render={({ field, fieldState }) => (
               <Field data-invalid={fieldState.invalid}>
-                <FieldLabel>
-                  Age <span className="text-destructive">*</span>
-                </FieldLabel>
+                <FieldLabel>Age</FieldLabel>
                 <Input
                   type="number"
                   placeholder="e.g., 25"
                   value={field.value || ""}
                   onChange={(e) =>
                     field.onChange(
-                      e.target.value ? parseInt(e.target.value) : "",
+                      e.target.value ? parseInt(e.target.value) : undefined,
                     )
                   }
                   onBlur={field.onBlur}
@@ -131,10 +120,12 @@ export function PatientForm({
             control={form.control}
             render={({ field, fieldState }) => (
               <Field data-invalid={fieldState.invalid}>
-                <FieldLabel>
-                  Phone <span className="text-destructive">*</span>
-                </FieldLabel>
-                <Input {...field} placeholder="e.g., +1234567890" />
+                <FieldLabel>Phone</FieldLabel>
+                <Input
+                  {...field}
+                  value={field.value || ""}
+                  placeholder="e.g., +1234567890"
+                />
                 <FieldError errors={[fieldState.error]} />
               </Field>
             )}
@@ -229,7 +220,7 @@ export function PatientForm({
               <Textarea
                 {...field}
                 value={field.value || ""}
-                placeholder="Complete address..."
+                placeholder="e.g., 123 Main St, City, Country"
                 rows={2}
               />
               <FieldError errors={[fieldState.error]} />
@@ -247,7 +238,7 @@ export function PatientForm({
               <Textarea
                 {...field}
                 value={field.value || ""}
-                placeholder="Any medical history or important notes..."
+                placeholder="Any relevant medical information..."
                 rows={3}
               />
               <FieldError errors={[fieldState.error]} />
@@ -280,19 +271,13 @@ export function PatientForm({
         <Button
           type="button"
           variant="outline"
-          onClick={onCancel}
-          disabled={isLoading}
+          onClick={handleCancel}
+          disabled={isSubmitting}
         >
           Cancel
         </Button>
-        <Button type="submit" disabled={isLoading}>
-          {isLoading
-            ? mode === "create"
-              ? "Creating..."
-              : "Updating..."
-            : mode === "create"
-              ? "Create Patient"
-              : "Update Patient"}
+        <Button type="submit" disabled={isSubmitting}>
+          {isSubmitting ? "Updating..." : "Update Patient"}
         </Button>
       </div>
     </form>

@@ -10,19 +10,18 @@ type PatientPageProps = {
 export default async function PatientPage({ params }: PatientPageProps) {
   const { id } = await params;
 
-  try {
-    const patient = await client.patients.getOne(id);
+  const patient = await client.patients.getOne(id);
 
-    if (!patient) {
-      notFound();
-    }
+  if (!patient) {
+    notFound();
+  }
 
-    return (
+  return (
       <div className="space-y-6">
         {/* Patient Profile Section */}
         <div className="grid gap-6 lg:grid-cols-3">
           <div className="lg:col-span-1">
-            <PatientProfile patient={patient as any} />
+            <PatientProfile patient={patient} />
           </div>
           <div className="lg:col-span-2 lg:flex">
             <div className="flex-1 rounded-xl border bg-card p-6">
@@ -91,11 +90,8 @@ export default async function PatientPage({ params }: PatientPageProps) {
         {/* Appointment History Section */}
         <div>
           <h2 className="mb-4 text-xl font-medium">Appointment History</h2>
-          <AppointmentHistoryTable appointments={(patient as any).appointments || []} patientId={patient.id} />
+          <AppointmentHistoryTable appointments={patient.appointments || []} patientId={patient.id} />
         </div>
       </div>
-    );
-  } catch (error) {
-    notFound();
-  }
+  );
 }

@@ -2,6 +2,7 @@
 
 import { useForm, Controller } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
+import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Field, FieldLabel, FieldError } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -10,26 +11,26 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { MultiSelect, Option } from "@/components/ui/multi-select";
 import { AdvancedSelect, AdvancedSelectOption } from "@/components/ui/advanced-select";
 import { createDoctorSchema } from "@/schema/doctorSchema";
+import { client } from "@/lib/orpc";
+import { createSafeClient } from "@orpc/client";
+import { toast } from "sonner";
 import type { InferType } from "yup";
 import type { Department, Specialization } from "@/lib/dataTypes";
+
+const safeClient = createSafeClient(client);
 
 type CreateDoctorFormData = InferType<typeof createDoctorSchema>;
 
 type CreateDoctorFormProps = {
   departments: Department[];
   specializations: Specialization[];
-  onSubmit: (data: CreateDoctorFormData) => Promise<void>;
-  onCancel: () => void;
-  isLoading: boolean;
 };
 
 export function CreateDoctorForm({
   departments,
   specializations,
-  onSubmit,
-  onCancel,
-  isLoading,
 }: CreateDoctorFormProps) {
+  const router = useRouter();
   const form = useForm({
     resolver: yupResolver(createDoctorSchema),
     defaultValues: {
@@ -50,9 +51,23 @@ export function CreateDoctorForm({
   });
 
   const handleSubmit = async (data: CreateDoctorFormData) => {
-    await onSubmit(data);
-    form.reset();
+    const { error } = await safeClient.doctors.create(data);
+
+    if (error) {
+      toast.error(error.message || "Failed to create doctor");
+      throw error;
+    } else {
+      toast.success("Doctor created successfully");
+      form.reset();
+      router.refresh();
+    }
   };
+
+  const handleCancel = () => {
+    router.back();
+  };
+
+  const { isSubmitting } = form.formState;
 
   // Convert departments and specializations to options
   const departmentOptions: AdvancedSelectOption[] = departments.map((dept) => ({
@@ -67,7 +82,7 @@ export function CreateDoctorForm({
 
   return (
     <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-6">
-      <fieldset disabled={isLoading} className="space-y-6">
+      <fieldset disabled={isSubmitting} className="space-y-6">
         {/* User Fields Section */}
         <div className="space-y-4">
           <h3 className="text-lg font-medium">Basic Information</h3>
@@ -199,7 +214,7 @@ export function CreateDoctorForm({
                     onChange={field.onChange}
                     options={departmentOptions}
                     placeholder="Select department..."
-                    disabled={isLoading}
+                    disabled={isSubmitting}
                   />
                   <FieldError errors={[fieldState.error]} />
                 </Field>
@@ -221,7 +236,7 @@ export function CreateDoctorForm({
                     }
                     options={specializationOptions}
                     placeholder="Select specializations..."
-                    isDisabled={isLoading}
+                    isDisabled={isSubmitting}
                   />
                   <FieldError errors={[fieldState.error]} />
                 </Field>
@@ -303,11 +318,11 @@ export function CreateDoctorForm({
 
         {/* Form Actions */}
         <div className="flex justify-end gap-3">
-          <Button type="button" variant="outline" onClick={onCancel}>
+          <Button type="button" variant="outline" onClick={handleCancel}>
             Cancel
           </Button>
-          <Button type="submit" disabled={isLoading}>
-            {isLoading ? "Creating..." : "Create Doctor"}
+          <Button type="submit" disabled={isSubmitting}>
+            {isSubmitting ? "Creating..." : "Create Doctor"}
           </Button>
         </div>
       </fieldset>

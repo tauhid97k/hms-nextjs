@@ -41,7 +41,6 @@ type AppointmentsTableProps = {
   initialData: PaginatedData<AppointmentTableRow>;
   currentDate: string;
   doctors: Doctor[];
-  currentEmployeeId: string;
   paymentMethods: PaymentMethod[];
 };
 
@@ -56,7 +55,6 @@ export function AppointmentsTable({
   initialData,
   currentDate,
   doctors,
-  currentEmployeeId,
   paymentMethods,
 }: AppointmentsTableProps) {
   const router = useRouter();

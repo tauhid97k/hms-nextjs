@@ -124,6 +124,22 @@ export const getPatient = os
         appointments: {
           take: 10,
           orderBy: { createdAt: "desc" },
+          include: {
+            doctor: {
+              select: {
+                user: {
+                  select: {
+                    name: true,
+                  },
+                },
+                department: {
+                  select: {
+                    name: true,
+                  },
+                },
+              },
+            },
+          },
         },
         bills: {
           take: 10,

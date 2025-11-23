@@ -1,5 +1,5 @@
 import { client } from "@/lib/orpc";
-import { NewDoctorForm } from "./_components/new-doctor-form";
+import { CreateDoctorForm } from "../_components/create-doctor-form";
 
 export default async function NewDoctorPage() {
   // Server-side data fetching
@@ -18,7 +18,7 @@ export default async function NewDoctorPage() {
       </div>
 
       <div className="rounded-xl border bg-card p-6">
-        <NewDoctorForm
+        <CreateDoctorForm
           departments={departments.data}
           specializations={specializations.data}
         />

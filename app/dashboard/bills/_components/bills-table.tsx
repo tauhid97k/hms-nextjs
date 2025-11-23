@@ -310,70 +310,111 @@ export function BillsTable({ initialData }: BillsTableProps) {
                 </div>
               </div>
 
-              {/* Bill Items */}
-              <div>
-                <h3 className="mb-3 font-semibold">Billed Items</h3>
-                <div className="space-y-2">
-                  {selectedBill.billItems && selectedBill.billItems.length > 0 ? (
-                    selectedBill.billItems.map((item) => (
-                      <div
-                        key={item.id}
-                        className="flex items-center justify-between rounded-lg border p-3"
-                      >
-                        <div className="flex-1">
-                          <p className="font-medium">{item.itemName}</p>
-                          <p className="text-sm text-muted-foreground">
-                            Qty: {item.quantity} × ${item.unitPrice.toFixed(2)}
-                            {item.discount > 0 &&
-                              ` (Discount: $${item.discount.toFixed(2)})`}
-                          </p>
-                        </div>
-                        <div className="text-right">
-                          <p className="font-semibold">
+              {/* Bill Details */}
+              <div className="overflow-hidden rounded-lg border">
+                <table className="w-full text-sm">
+                  <thead className="bg-muted">
+                    <tr>
+                      <th className="p-3 text-left">Item</th>
+                      <th className="p-3 text-right">Qty</th>
+                      <th className="p-3 text-right">Price</th>
+                      <th className="p-3 text-right">Total</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {selectedBill.billItems && selectedBill.billItems.length > 0 ? (
+                      selectedBill.billItems.map((item) => (
+                        <tr key={item.id} className="border-t">
+                          <td className="p-3">{item.itemName}</td>
+                          <td className="p-3 text-right">{item.quantity}</td>
+                          <td className="p-3 text-right">
+                            ${item.unitPrice.toFixed(2)}
+                          </td>
+                          <td className="p-3 text-right">
                             ${item.total.toFixed(2)}
-                          </p>
-                        </div>
-                      </div>
-                    ))
-                  ) : (
-                    <p className="text-center text-sm text-muted-foreground">
-                      No items found
-                    </p>
-                  )}
-                </div>
+                          </td>
+                        </tr>
+                      ))
+                    ) : (
+                      <tr>
+                        <td colSpan={4} className="p-3 text-center text-muted-foreground">
+                          No items found
+                        </td>
+                      </tr>
+                    )}
+                  </tbody>
+                  <tfoot className="border-t bg-muted/50">
+                    {selectedBill.discount > 0 && (
+                      <tr>
+                        <td colSpan={3} className="p-3 text-right">
+                          Subtotal
+                        </td>
+                        <td className="p-3 text-right">
+                          ${(selectedBill.totalAmount + selectedBill.discount).toFixed(2)}
+                        </td>
+                      </tr>
+                    )}
+                    {selectedBill.discount > 0 && (
+                      <tr className="border-t">
+                        <td colSpan={3} className="p-3 text-right">
+                          Discount
+                        </td>
+                        <td className="p-3 text-right text-destructive">
+                          -${selectedBill.discount.toFixed(2)}
+                        </td>
+                      </tr>
+                    )}
+                    <tr className={selectedBill.discount > 0 ? "border-t" : ""}>
+                      <td colSpan={3} className="p-3 text-right font-semibold">
+                        Total
+                      </td>
+                      <td className="p-3 text-right font-semibold">
+                        ${selectedBill.totalAmount.toFixed(2)}
+                      </td>
+                    </tr>
+                    <tr className="border-t">
+                      <td colSpan={3} className="p-3 text-right">
+                        Paid
+                      </td>
+                      <td className="p-3 text-right text-green-600">
+                        ${selectedBill.paidAmount.toFixed(2)}
+                      </td>
+                    </tr>
+                    <tr className="border-t">
+                      <td colSpan={3} className="p-3 text-right font-semibold">
+                        Due
+                      </td>
+                      <td className="p-3 text-right font-semibold text-destructive">
+                        ${selectedBill.dueAmount.toFixed(2)}
+                      </td>
+                    </tr>
+                  </tfoot>
+                </table>
               </div>
 
-              {/* Bill Summary */}
-              <div className="space-y-2 rounded-lg border bg-muted/50 p-4">
-                <div className="flex justify-between text-sm">
-                  <span className="text-muted-foreground">Subtotal</span>
-                  <span>${selectedBill.totalAmount.toFixed(2)}</span>
-                </div>
-                {selectedBill.discount > 0 && (
-                  <div className="flex justify-between text-sm">
-                    <span className="text-muted-foreground">Discount</span>
-                    <span className="text-destructive">
-                      -${selectedBill.discount.toFixed(2)}
-                    </span>
+              {/* Paid Status Display */}
+              {selectedBill.status === "PAID" && (
+                <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-4 dark:border-emerald-800 dark:bg-emerald-950">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-3">
+                      <Badge variant="success" className="text-base">
+                        PAID
+                      </Badge>
+                      <span className="text-sm text-muted-foreground">
+                        Payment Completed
+                      </span>
+                    </div>
+                    <div className="text-right">
+                      <div className="text-sm text-muted-foreground">
+                        Total Paid
+                      </div>
+                      <div className="text-2xl font-bold text-emerald-600 dark:text-emerald-400">
+                        ${selectedBill.totalAmount.toFixed(2)}
+                      </div>
+                    </div>
                   </div>
-                )}
-                <div className="flex justify-between border-t pt-2 text-lg font-semibold">
-                  <span>Total Amount</span>
-                  <span>${selectedBill.totalAmount.toFixed(2)}</span>
                 </div>
-                <div className="flex justify-between text-sm">
-                  <span className="text-muted-foreground">Paid</span>
-                  <span className="text-success">
-                    ${selectedBill.paidAmount.toFixed(2)}
-                  </span>
-                </div>
-                <div className="flex justify-between border-t pt-2 font-semibold">
-                  <span>Amount Due</span>
-                  <span className="text-destructive">
-                    ${selectedBill.dueAmount.toFixed(2)}
-                  </span>
-                </div>
-              </div>
+              )}
             </div>
           )}
           <DialogFooter>

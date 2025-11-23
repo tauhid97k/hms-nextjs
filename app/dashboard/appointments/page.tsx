@@ -1,24 +1,15 @@
-import { getSession } from "@/lib/auth";
 import { client } from "@/lib/orpc";
 import { format } from "date-fns";
-import { redirect } from "next/navigation";
 import { AppointmentsTable } from "./_components/appointments-table";
-
-export const dynamic = "force-dynamic";
 
 type SearchParams = Promise<{ [key: string]: string | string[] | undefined }>;
 
 export default async function AppointmentsPage(props: {
   searchParams: SearchParams;
 }) {
-  const session = await getSession();
-  if (!session) {
-    redirect("/auth/sign-in");
-  }
-
   const searchParams = await props.searchParams;
   const page = searchParams.page ? Number(searchParams.page) : 1;
-  const limit = searchParams.limit ? Number(searchParams.limit) : 20;
+  const limit = searchParams.limit ? Number(searchParams.limit) : 10;
   const status = searchParams.status
     ? (String(searchParams.status) as
         | "WAITING"
@@ -57,7 +48,6 @@ export default async function AppointmentsPage(props: {
       initialData={appointmentsData}
       currentDate={appointmentDate}
       doctors={doctorsData.data}
-      currentEmployeeId={session.user.id}
       paymentMethods={paymentMethods}
     />
   );

@@ -19,9 +19,9 @@ type Appointment = {
     user: {
       name: string;
     };
-  };
-  department: {
-    name: string;
+    department: {
+      name: string;
+    } | null;
   };
 };
 
@@ -45,10 +45,10 @@ export function AppointmentHistoryTable({
       ),
     },
     {
-      accessorKey: "department",
+      accessorKey: "doctor.department",
       header: "Department",
       cell: ({ row }) => (
-        <div className="text-sm">{row.original.department?.name}</div>
+        <div className="text-sm">{row.original.doctor?.department?.name}</div>
       ),
     },
     {

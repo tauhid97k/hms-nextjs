@@ -1,8 +1,6 @@
 import { client } from "@/lib/orpc";
-import { DoctorProfile } from "./_components/doctor-profile";
 import { notFound } from "next/navigation";
-
-export const dynamic = "force-dynamic";
+import { DoctorProfile } from "./_components/doctor-profile";
 
 export default async function DoctorProfilePage({
   params,
@@ -25,5 +23,7 @@ export default async function DoctorProfilePage({
     doctorId: id,
   });
 
-  return <DoctorProfile doctor={doctor} recentAppointments={appointmentsData.data} />;
+  return (
+    <DoctorProfile doctor={doctor} recentAppointments={appointmentsData.data} />
+  );
 }

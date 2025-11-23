@@ -9,7 +9,7 @@ import type { Patient } from "@/lib/dataTypes";
 type PatientProfileProps = {
   patient: Patient & {
     _count?: {
-      visits: number;
+      appointments: number;
       documents: number;
       bills: number;
     };
@@ -40,7 +40,7 @@ export function PatientProfile({ patient }: PatientProfileProps) {
         {patient._count && (
           <div className="mb-6 grid w-full grid-cols-3 gap-4 border-y py-4">
             <div className="text-center">
-              <p className="text-2xl font-bold">{patient._count.visits || 0}</p>
+              <p className="text-2xl font-bold">{patient._count.appointments || 0}</p>
               <p className="text-xs text-muted-foreground">Appointments</p>
             </div>
             <div className="text-center">

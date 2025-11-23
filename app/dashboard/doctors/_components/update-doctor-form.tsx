@@ -2,6 +2,7 @@
 
 import { useForm, Controller } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
+import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Field, FieldLabel, FieldError } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -10,8 +11,13 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { MultiSelect, Option } from "@/components/ui/multi-select";
 import { AdvancedSelect, AdvancedSelectOption } from "@/components/ui/advanced-select";
 import { updateDoctorSchema } from "@/schema/doctorSchema";
+import { client } from "@/lib/orpc";
+import { createSafeClient } from "@orpc/client";
+import { toast } from "sonner";
 import type { InferType } from "yup";
 import type { Doctor, Department, Specialization } from "@/lib/dataTypes";
+
+const safeClient = createSafeClient(client);
 
 type UpdateDoctorFormData = InferType<typeof updateDoctorSchema>;
 
@@ -19,19 +25,14 @@ type UpdateDoctorFormProps = {
   doctor: Doctor;
   departments: Department[];
   specializations: Specialization[];
-  onSubmit: (data: UpdateDoctorFormData) => Promise<void>;
-  onCancel: () => void;
-  isLoading: boolean;
 };
 
 export function UpdateDoctorForm({
   doctor,
   departments,
   specializations,
-  onSubmit,
-  onCancel,
-  isLoading,
 }: UpdateDoctorFormProps) {
+  const router = useRouter();
   const form = useForm({
     resolver: yupResolver(updateDoctorSchema),
     defaultValues: {
@@ -53,8 +54,23 @@ export function UpdateDoctorForm({
   });
 
   const handleSubmit = async (data: UpdateDoctorFormData) => {
-    await onSubmit(data);
+    const { error } = await safeClient.doctors.update(data);
+
+    if (error) {
+      toast.error(error.message || "Failed to update doctor");
+      throw error;
+    } else {
+      toast.success("Doctor updated successfully");
+      router.push("/dashboard/doctors");
+      router.refresh();
+    }
   };
+
+  const handleCancel = () => {
+    router.back();
+  };
+
+  const { isSubmitting } = form.formState;
 
   // Convert departments and specializations to options
   const departmentOptions: AdvancedSelectOption[] = departments.map((dept) => ({
@@ -69,7 +85,7 @@ export function UpdateDoctorForm({
 
   return (
     <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-6">
-      <fieldset disabled={isLoading} className="space-y-6">
+      <fieldset disabled={isSubmitting} className="space-y-6">
         {/* User Fields Section */}
         <div className="space-y-4">
           <h3 className="text-lg font-medium">Basic Information</h3>
@@ -182,7 +198,7 @@ export function UpdateDoctorForm({
                     onChange={field.onChange}
                     options={departmentOptions}
                     placeholder="Select department..."
-                    disabled={isLoading}
+                    disabled={isSubmitting}
                   />
                   <FieldError errors={[fieldState.error]} />
                 </Field>
@@ -204,7 +220,7 @@ export function UpdateDoctorForm({
                     }
                     options={specializationOptions}
                     placeholder="Select specializations..."
-                    isDisabled={isLoading}
+                    isDisabled={isSubmitting}
                   />
                   <FieldError errors={[fieldState.error]} />
                 </Field>
@@ -286,11 +302,11 @@ export function UpdateDoctorForm({
 
         {/* Form Actions */}
         <div className="flex justify-end gap-3">
-          <Button type="button" variant="outline" onClick={onCancel}>
+          <Button type="button" variant="outline" onClick={handleCancel}>
             Cancel
           </Button>
-          <Button type="submit" disabled={isLoading}>
-            {isLoading ? "Updating..." : "Update Doctor"}
+          <Button type="submit" disabled={isSubmitting}>
+            {isSubmitting ? "Updating..." : "Update Doctor"}
           </Button>
         </div>
       </fieldset>
