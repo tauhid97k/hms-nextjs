@@ -51,7 +51,10 @@ export function MultiSelect({
     onChange?.(newValue);
   };
 
-  const handleRemove = (option: Option, e: React.MouseEvent) => {
+  const handleRemove = (
+    option: Option,
+    e: React.MouseEvent | React.KeyboardEvent,
+  ) => {
     e.preventDefault();
     e.stopPropagation();
     onChange?.(value.filter((v) => v.value !== option.value));
@@ -82,12 +85,11 @@ export function MultiSelect({
                     tabIndex={0}
                     onClick={(e) => handleRemove(option, e)}
                     onKeyDown={(e) => {
-                      if (e.key === 'Enter' || e.key === ' ') {
-                        e.preventDefault();
-                        handleRemove(option, e as any);
+                      if (e.key === "Enter" || e.key === " ") {
+                        handleRemove(option, e);
                       }
                     }}
-                    className="rounded bg-zinc-700 p-0.5 cursor-pointer hover:bg-zinc-600 transition-colors"
+                    className="cursor-pointer rounded bg-zinc-300 p-0.5 transition-colors hover:bg-zinc-400 dark:bg-zinc-700 dark:hover:bg-zinc-600"
                   >
                     <LuX className="size-4" />
                   </span>
