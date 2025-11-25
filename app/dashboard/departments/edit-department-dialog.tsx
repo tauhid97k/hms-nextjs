@@ -1,9 +1,7 @@
-"use client"
+"use client";
 
-import { useState, useEffect } from "react"
-import { useRouter } from "next/navigation"
-import { useForm, Controller } from "react-hook-form"
-import { yupResolver } from "@hookform/resolvers/yup"
+import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   Dialog,
   DialogContent,
@@ -11,36 +9,38 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@/components/ui/dialog"
-import { Button } from "@/components/ui/button"
-import { Field, FieldLabel, FieldError } from "@/components/ui/field"
-import { Input } from "@/components/ui/input"
-import { Textarea } from "@/components/ui/textarea"
-import { Checkbox } from "@/components/ui/checkbox"
-import { toast } from "sonner"
-import { client } from "@/lib/orpc"
-import { createSafeClient } from "@orpc/client"
-import { updateDepartmentSchema } from "@/schema/departmentSchema"
-import type { Department } from "@/lib/dataTypes"
-import type { InferType } from "yup"
+} from "@/components/ui/dialog";
+import { Field, FieldError, FieldLabel } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import type { Department } from "@/lib/dataTypes";
+import { client } from "@/lib/orpc";
+import { updateDepartmentSchema } from "@/schema/departmentSchema";
+import { yupResolver } from "@hookform/resolvers/yup";
+import { createSafeClient } from "@orpc/client";
+import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
+import { Controller, useForm } from "react-hook-form";
+import { toast } from "sonner";
+import type { InferType } from "yup";
 
-const safeClient = createSafeClient(client)
+const safeClient = createSafeClient(client);
 
-type UpdateDepartmentFormData = InferType<typeof updateDepartmentSchema>
+type UpdateDepartmentFormData = InferType<typeof updateDepartmentSchema>;
 
 type EditDepartmentDialogProps = {
-  department: Department
-  open: boolean
-  onOpenChange: (open: boolean) => void
-}
+  department: Department;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+};
 
 export function EditDepartmentDialog({
   department,
   open,
   onOpenChange,
 }: EditDepartmentDialogProps) {
-  const router = useRouter()
-  const [isLoading, setIsLoading] = useState(false)
+  const router = useRouter();
+  const [isLoading, setIsLoading] = useState(false);
 
   const form = useForm({
     resolver: yupResolver(updateDepartmentSchema),
@@ -50,7 +50,7 @@ export function EditDepartmentDialog({
       description: department.description,
       isActive: department.isActive,
     },
-  })
+  });
 
   // Reset form when department changes
   useEffect(() => {
@@ -59,25 +59,25 @@ export function EditDepartmentDialog({
       code: department.code,
       description: department.description,
       isActive: department.isActive,
-    })
-  }, [department, form])
+    });
+  }, [department, form]);
 
-  const onSubmit = async (data: any) => {
-    setIsLoading(true)
-    const { data: result, error } = await safeClient.departments.update({
+  const onSubmit = async (data: UpdateDepartmentFormData) => {
+    setIsLoading(true);
+    const { error } = await safeClient.departments.update({
       id: department.id,
       ...data,
-    })
+    });
 
     if (error) {
-      toast.error(error.message || "Failed to update department")
+      toast.error(error.message || "Failed to update department");
     } else {
-      toast.success("Department updated successfully")
-      onOpenChange(false)
-      router.refresh()
+      toast.success("Department updated successfully");
+      onOpenChange(false);
+      router.refresh();
     }
-    setIsLoading(false)
-  }
+    setIsLoading(false);
+  };
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -120,7 +120,9 @@ export function EditDepartmentDialog({
                     {...field}
                     value={field.value || ""}
                     placeholder="e.g., CARD"
-                    onChange={(e) => field.onChange(e.target.value.toUpperCase())}
+                    onChange={(e) =>
+                      field.onChange(e.target.value.toUpperCase())
+                    }
                   />
                   <FieldError errors={[fieldState.error]} />
                 </Field>
@@ -157,7 +159,10 @@ export function EditDepartmentDialog({
                       onCheckedChange={field.onChange}
                       id="isActive"
                     />
-                    <FieldLabel htmlFor="isActive" className="!mb-0 cursor-pointer">
+                    <FieldLabel
+                      htmlFor="isActive"
+                      className="!mb-0 cursor-pointer"
+                    >
                       Active Department
                     </FieldLabel>
                   </div>
@@ -175,12 +180,12 @@ export function EditDepartmentDialog({
             >
               Cancel
             </Button>
-            <Button type="submit" disabled={isLoading}>
-              {isLoading ? "Saving..." : "Save Changes"}
+            <Button type="submit" isLoading={isLoading}>
+              Save Changes
             </Button>
           </DialogFooter>
         </form>
       </DialogContent>
     </Dialog>
-  )
+  );
 }

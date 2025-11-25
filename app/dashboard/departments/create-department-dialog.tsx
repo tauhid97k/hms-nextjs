@@ -1,9 +1,7 @@
-"use client"
+"use client";
 
-import { useState } from "react"
-import { useRouter } from "next/navigation"
-import { useForm, Controller } from "react-hook-form"
-import { yupResolver } from "@hookform/resolvers/yup"
+import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   Dialog,
   DialogContent,
@@ -11,38 +9,39 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@/components/ui/dialog"
-import { Button } from "@/components/ui/button"
-import { Field, FieldLabel, FieldError } from "@/components/ui/field"
-import { Input } from "@/components/ui/input"
-import { Textarea } from "@/components/ui/textarea"
-import { Checkbox } from "@/components/ui/checkbox"
-import { toast } from "sonner"
-import { client } from "@/lib/orpc"
-import { createSafeClient } from "@orpc/client"
-import { createDepartmentSchema } from "@/schema/departmentSchema"
-import type { InferType } from "yup"
+} from "@/components/ui/dialog";
+import { Field, FieldError, FieldLabel } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { client } from "@/lib/orpc";
+import { createDepartmentSchema } from "@/schema/departmentSchema";
+import { yupResolver } from "@hookform/resolvers/yup";
+import { createSafeClient } from "@orpc/client";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { Controller, useForm } from "react-hook-form";
+import { toast } from "sonner";
 
-const safeClient = createSafeClient(client)
+const safeClient = createSafeClient(client);
 
 type CreateDepartmentFormData = {
-  name: string
-  code: string
-  description: string | undefined
-  isActive: boolean
-}
+  name: string;
+  code: string;
+  description?: string;
+  isActive: boolean;
+};
 
 type CreateDepartmentDialogProps = {
-  open: boolean
-  onOpenChange: (open: boolean) => void
-}
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+};
 
 export function CreateDepartmentDialog({
   open,
   onOpenChange,
 }: CreateDepartmentDialogProps) {
-  const router = useRouter()
-  const [isLoading, setIsLoading] = useState(false)
+  const router = useRouter();
+  const [isLoading, setIsLoading] = useState(false);
 
   const form = useForm({
     resolver: yupResolver(createDepartmentSchema),
@@ -52,22 +51,22 @@ export function CreateDepartmentDialog({
       description: undefined,
       isActive: true,
     },
-  })
+  });
 
-  const onSubmit = async (data: any) => {
-    setIsLoading(true)
-    const { data: result, error } = await safeClient.departments.create(data)
+  const onSubmit = async (data: CreateDepartmentFormData) => {
+    setIsLoading(true);
+    const { error } = await safeClient.departments.create(data);
 
     if (error) {
-      toast.error(error.message || "Failed to create department")
+      toast.error(error.message || "Failed to create department");
     } else {
-      toast.success("Department created successfully")
-      form.reset()
-      onOpenChange(false)
-      router.refresh()
+      toast.success("Department created successfully");
+      form.reset();
+      onOpenChange(false);
+      router.refresh();
     }
-    setIsLoading(false)
-  }
+    setIsLoading(false);
+  };
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -75,7 +74,8 @@ export function CreateDepartmentDialog({
         <DialogHeader>
           <DialogTitle>Create Department</DialogTitle>
           <DialogDescription>
-            Add a new department to the hospital. Click save when you&apos;re done.
+            Add a new department to the hospital. Click save when you&apos;re
+            done.
           </DialogDescription>
         </DialogHeader>
 
@@ -90,11 +90,7 @@ export function CreateDepartmentDialog({
                   <FieldLabel>
                     Department Name <span className="text-destructive">*</span>
                   </FieldLabel>
-                  <Input
-                    {...field}
-                    placeholder="e.g., Cardiology"
-                    autoFocus
-                  />
+                  <Input {...field} placeholder="e.g., Cardiology" autoFocus />
                   <FieldError errors={[fieldState.error]} />
                 </Field>
               )}
@@ -112,7 +108,9 @@ export function CreateDepartmentDialog({
                   <Input
                     {...field}
                     placeholder="e.g., CARD"
-                    onChange={(e) => field.onChange(e.target.value.toUpperCase())}
+                    onChange={(e) =>
+                      field.onChange(e.target.value.toUpperCase())
+                    }
                   />
                   <FieldError errors={[fieldState.error]} />
                 </Field>
@@ -149,7 +147,10 @@ export function CreateDepartmentDialog({
                       onCheckedChange={field.onChange}
                       id="isActive"
                     />
-                    <FieldLabel htmlFor="isActive" className="!mb-0 cursor-pointer">
+                    <FieldLabel
+                      htmlFor="isActive"
+                      className="!mb-0 cursor-pointer"
+                    >
                       Active Department
                     </FieldLabel>
                   </div>
@@ -167,12 +168,12 @@ export function CreateDepartmentDialog({
             >
               Cancel
             </Button>
-            <Button type="submit" disabled={isLoading}>
-              {isLoading ? "Creating..." : "Create Department"}
+            <Button type="submit" isLoading={isLoading}>
+              Create Department
             </Button>
           </DialogFooter>
         </form>
       </DialogContent>
     </Dialog>
-  )
+  );
 }

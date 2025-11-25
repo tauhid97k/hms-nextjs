@@ -1,6 +1,10 @@
 "use client";
 
 import {
+  AdvancedSelect,
+  AdvancedSelectOption,
+} from "@/components/ui/advanced-select";
+import {
   AlertDialog,
   AlertDialogAction,
   AlertDialogCancel,
@@ -11,7 +15,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { DataTable } from "@/components/ui/data-table";
 import {
   Dialog,
@@ -30,13 +34,6 @@ import {
 } from "@/components/ui/dropdown";
 import { Input } from "@/components/ui/input";
 import { Pagination } from "@/components/ui/pagination";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import type { Employee, PaginatedData, Prescription } from "@/lib/dataTypes";
 import { formatDate } from "@/lib/date-format";
 import { client } from "@/lib/orpc";
@@ -234,13 +231,17 @@ export default function PrescriptionsTable({
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
               <DropdownMenuLabel>Actions</DropdownMenuLabel>
-              <DropdownMenuItem onClick={() => setViewPrescription(prescription)}>
+              <DropdownMenuItem
+                onClick={() => setViewPrescription(prescription)}
+              >
                 <LuEye />
                 View Details
               </DropdownMenuItem>
               <DropdownMenuItem
                 onClick={() =>
-                  router.push(`/dashboard/prescriptions/${prescription.id}/edit`)
+                  router.push(
+                    `/dashboard/prescriptions/${prescription.id}/edit`,
+                  )
                 }
               >
                 <LuPencil />
@@ -276,19 +277,21 @@ export default function PrescriptionsTable({
             onChange={(e) => handleSearchChange(e.target.value)}
             className="max-w-xs"
           />
-          <Select value={doctorFilter} onValueChange={handleDoctorChange}>
-            <SelectTrigger className="w-[200px]">
-              <SelectValue placeholder="Doctor" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All Doctors</SelectItem>
-              {doctors.map((doctor) => (
-                <SelectItem key={doctor.id} value={doctor.id}>
-                  {doctor.user?.name || "Unknown"}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <AdvancedSelect
+            value={doctorFilter}
+            onChange={handleDoctorChange}
+            placeholder="Doctor"
+            className="w-[220px]"
+            options={
+              [
+                { value: "all", label: "All Doctors" },
+                ...doctors.map((doctor) => ({
+                  value: doctor.id,
+                  label: doctor.user?.name || "Unknown",
+                })),
+              ] as AdvancedSelectOption[]
+            }
+          />
         </div>
         <DataTable columns={columns} data={initialPrescriptions.data} />
         <Pagination
@@ -303,7 +306,7 @@ export default function PrescriptionsTable({
         open={!!viewPrescription}
         onOpenChange={() => setViewPrescription(null)}
       >
-        <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
+        <DialogContent className="max-h-[90vh] max-w-3xl overflow-y-auto">
           <DialogHeader>
             <DialogTitle>Prescription Details</DialogTitle>
             <DialogDescription>
@@ -473,14 +476,18 @@ export default function PrescriptionsTable({
             <AlertDialogTitle>Are you sure?</AlertDialogTitle>
             <AlertDialogDescription>
               This will permanently delete the prescription for patient &quot;
-              {deletingPrescription?.appointment.patient.name}&quot;. This action
-              cannot be undone.
+              {deletingPrescription?.appointment.patient.name}&quot;. This
+              action cannot be undone.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={isDeleting}>Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={handleDelete} disabled={isDeleting}>
-              {isDeleting ? "Deleting..." : "Delete"}
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={handleDelete}
+              isLoading={isDeleting}
+              className={buttonVariants({ variant: "destructive" })}
+            >
+              Delete
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

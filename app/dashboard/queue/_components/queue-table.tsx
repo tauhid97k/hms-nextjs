@@ -1,5 +1,9 @@
 "use client";
 
+import {
+  AdvancedSelect,
+  AdvancedSelectOption,
+} from "@/components/ui/advanced-select";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { DataTable } from "@/components/ui/data-table";
@@ -156,19 +160,21 @@ export function QueueTable({ initialData, doctors }: QueueTableProps) {
 
       <div className="rounded-xl border bg-card p-6">
         <div className="mb-6 flex items-center gap-4">
-          <Select value={doctorFilter} onValueChange={handleDoctorChange}>
-            <SelectTrigger className="w-[200px]">
-              <SelectValue placeholder="Filter by doctor" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All Doctors</SelectItem>
-              {doctors.map((doctor) => (
-                <SelectItem key={doctor.id} value={doctor.id}>
-                  {doctor.user?.name || "Unknown"}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <AdvancedSelect
+            value={doctorFilter}
+            onChange={handleDoctorChange}
+            placeholder="Filter by doctor"
+            className="w-[220px]"
+            options={
+              [
+                { value: "all", label: "All Doctors" },
+                ...doctors.map((doctor) => ({
+                  value: doctor.id,
+                  label: doctor.user?.name || "Unknown",
+                })),
+              ] as AdvancedSelectOption[]
+            }
+          />
 
           <Select value={statusFilter} onValueChange={handleStatusChange}>
             <SelectTrigger className="w-[180px]">

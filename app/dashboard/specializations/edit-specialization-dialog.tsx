@@ -1,9 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { useRouter } from "next/navigation";
-import { useForm, Controller } from "react-hook-form";
-import { yupResolver } from "@hookform/resolvers/yup";
+import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   Dialog,
   DialogContent,
@@ -12,21 +10,25 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Button } from "@/components/ui/button";
-import { Field, FieldLabel, FieldError } from "@/components/ui/field";
+import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Checkbox } from "@/components/ui/checkbox";
-import { toast } from "sonner";
-import { client } from "@/lib/orpc";
-import { createSafeClient } from "@orpc/client";
-import { updateSpecializationSchema } from "@/schema/specializationSchema";
-import type { InferType } from "yup";
 import type { Specialization } from "@/lib/dataTypes";
+import { client } from "@/lib/orpc";
+import { updateSpecializationSchema } from "@/schema/specializationSchema";
+import { yupResolver } from "@hookform/resolvers/yup";
+import { createSafeClient } from "@orpc/client";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { Controller, useForm } from "react-hook-form";
+import { toast } from "sonner";
+import type { InferType } from "yup";
 
 const safeClient = createSafeClient(client);
 
-type UpdateSpecializationFormData = InferType<typeof updateSpecializationSchema>;
+type UpdateSpecializationFormData = InferType<
+  typeof updateSpecializationSchema
+>;
 
 type EditSpecializationDialogProps = {
   specialization: Specialization;
@@ -103,7 +105,11 @@ export function EditSpecializationDialog({
                   <FieldLabel>
                     Code <span className="text-destructive">*</span>
                   </FieldLabel>
-                  <Input {...field} placeholder="e.g., CARDIO" className="uppercase" />
+                  <Input
+                    {...field}
+                    placeholder="e.g., CARDIO"
+                    className="uppercase"
+                  />
                   <FieldError errors={[fieldState.error]} />
                 </Field>
               )}
@@ -137,7 +143,10 @@ export function EditSpecializationDialog({
                       onCheckedChange={field.onChange}
                       id="isActive"
                     />
-                    <FieldLabel htmlFor="isActive" className="!mb-0 cursor-pointer">
+                    <FieldLabel
+                      htmlFor="isActive"
+                      className="!mb-0 cursor-pointer"
+                    >
                       Active
                     </FieldLabel>
                   </div>
@@ -155,8 +164,8 @@ export function EditSpecializationDialog({
             >
               Cancel
             </Button>
-            <Button type="submit" disabled={isLoading}>
-              {isLoading ? "Updating..." : "Update Specialization"}
+            <Button type="submit" isLoading={isLoading}>
+              Update Specialization
             </Button>
           </DialogFooter>
         </form>

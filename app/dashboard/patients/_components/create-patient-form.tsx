@@ -1,13 +1,9 @@
 "use client";
 
-import { useForm, Controller } from "react-hook-form";
-import { yupResolver } from "@hookform/resolvers/yup";
-import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
-import { Field, FieldLabel, FieldError } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Field, FieldError, FieldLabel } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
 import {
   Select,
   SelectContent,
@@ -15,9 +11,13 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { createPatientSchema } from "@/schema/patientSchema";
+import { Textarea } from "@/components/ui/textarea";
 import { client } from "@/lib/orpc";
+import { createPatientSchema } from "@/schema/patientSchema";
+import { yupResolver } from "@hookform/resolvers/yup";
 import { createSafeClient } from "@orpc/client";
+import { useRouter } from "next/navigation";
+import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
 import type { InferType } from "yup";
 
@@ -48,7 +48,9 @@ export function CreatePatientForm() {
       toast.error(error.message || "Failed to create patient");
       throw error;
     } else {
-      toast.success(`Patient created successfully with ID: ${result.patientId}`);
+      toast.success(
+        `Patient created successfully with ID: ${result.patientId}`,
+      );
       form.reset();
       router.push("/dashboard/patients");
     }
@@ -265,8 +267,8 @@ export function CreatePatientForm() {
         >
           Cancel
         </Button>
-        <Button type="submit" disabled={isSubmitting}>
-          {isSubmitting ? "Creating..." : "Create Patient"}
+        <Button type="submit" isLoading={isSubmitting}>
+          Create Patient
         </Button>
       </div>
     </form>

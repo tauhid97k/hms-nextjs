@@ -276,8 +276,8 @@ export function UpdatePatientForm({ patient }: UpdatePatientFormProps) {
         >
           Cancel
         </Button>
-        <Button type="submit" disabled={isSubmitting}>
-          {isSubmitting ? "Updating..." : "Update Patient"}
+        <Button type="submit" isLoading={isSubmitting}>
+          Update Patient
         </Button>
       </div>
     </form>

@@ -1,5 +1,9 @@
 "use client";
 
+import {
+  AdvancedSelect,
+  AdvancedSelectOption,
+} from "@/components/ui/advanced-select";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { DataTable } from "@/components/ui/data-table";
@@ -60,7 +64,8 @@ export function AppointmentsTable({
   const router = useRouter();
   const searchParams = useSearchParams();
   const [invoiceModalOpen, setInvoiceModalOpen] = useState(false);
-  const [selectedAppointmentId, setSelectedAppointmentId] = useState<string>("");
+  const [selectedAppointmentId, setSelectedAppointmentId] =
+    useState<string>("");
 
   const handleStatusChange = (value: string) => {
     const params = new URLSearchParams(searchParams);
@@ -163,6 +168,7 @@ export function AppointmentsTable({
       header: "Queue Position",
       cell: ({ row }) => {
         const status = row.original.status;
+
         if (status === "WAITING" || status === "IN_CONSULTATION") {
           return (
             <div className="text-center">
@@ -170,7 +176,8 @@ export function AppointmentsTable({
             </div>
           );
         }
-        return <span className="text-muted-foreground">-</span>;
+
+        return null;
       },
     },
     {
@@ -270,22 +277,21 @@ export function AppointmentsTable({
             </SelectContent>
           </Select>
 
-          <Select
+          <AdvancedSelect
             value={searchParams.get("doctorId") || "all"}
-            onValueChange={handleDoctorChange}
-          >
-            <SelectTrigger className="w-[200px]">
-              <SelectValue placeholder="Filter by doctor" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All Doctors</SelectItem>
-              {doctors.map((doctor) => (
-                <SelectItem key={doctor.id} value={doctor.id}>
-                  {doctor.user?.name || "Unknown"}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+            onChange={handleDoctorChange}
+            placeholder="Filter by doctor"
+            className="w-[220px]"
+            options={
+              [
+                { value: "all", label: "All Doctors" },
+                ...doctors.map((doctor) => ({
+                  value: doctor.id,
+                  label: doctor.user?.name || "Unknown",
+                })),
+              ] as AdvancedSelectOption[]
+            }
+          />
         </div>
 
         <DataTable columns={columns} data={initialData.data} />
@@ -297,7 +303,8 @@ export function AppointmentsTable({
       </div>
 
       <InvoiceModal
-        appointmentId={selectedAppointmentId}        paymentMethods={paymentMethods}
+        appointmentId={selectedAppointmentId}
+        paymentMethods={paymentMethods}
         open={invoiceModalOpen}
         onOpenChange={setInvoiceModalOpen}
       />

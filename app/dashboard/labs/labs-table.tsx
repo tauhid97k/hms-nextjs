@@ -85,6 +85,7 @@ const LabsTable = ({
   const [openEditDialog, setOpenEditDialog] = useState(false);
   const [openDeleteDialog, setOpenDeleteDialog] = useState(false);
   const [selectedLab, setSelectedLab] = useState<Lab | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
   const [searchTerm, setSearchTerm] = useState(
     searchParams.get("search") || "",
   );
@@ -152,15 +153,18 @@ const LabsTable = ({
   const handleDelete = async () => {
     if (!selectedLab) return;
 
+    setIsDeleting(true);
     const { error } = await safeClient.labs.delete(selectedLab.id);
     if (error) {
       toast.error(error.message || "Failed to delete lab");
+      setIsDeleting(false);
       return;
     }
     setOpenDeleteDialog(false);
     setSelectedLab(null);
     toast.success("Lab deleted successfully");
     router.refresh();
+    setIsDeleting(false);
   };
 
   // Debounced search handler
@@ -480,12 +484,10 @@ const LabsTable = ({
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel onClick={() => setOpenDeleteDialog(false)}>
-              Cancel
-            </AlertDialogCancel>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
             <AlertDialogAction
-              type="submit"
               onClick={handleDelete}
+              isLoading={isDeleting}
               className={buttonVariants({ variant: "destructive" })}
             >
               Delete

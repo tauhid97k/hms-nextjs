@@ -159,8 +159,8 @@ export function CreateSpecializationDialog({
             >
               Cancel
             </Button>
-            <Button type="submit" disabled={isLoading}>
-              {isLoading ? "Creating..." : "Create Specialization"}
+            <Button type="submit" isLoading={isLoading}>
+              Create Specialization
             </Button>
           </DialogFooter>
         </form>

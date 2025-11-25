@@ -173,9 +173,9 @@ export function SpecializationsTable({
       accessorKey: "_count.employeeSpecializations",
       header: "Employees",
       cell: ({ row }) => (
-        <div className="text-center text-sm">
-          {row.original._count?.employeeSpecializations || 0}
-        </div>
+        <Badge variant="secondary">
+          {row.original._count?.employeeSpecializations}
+        </Badge>
       ),
     },
     {
@@ -309,13 +309,13 @@ export function SpecializationsTable({
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={isDeleting}>Cancel</AlertDialogCancel>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
             <AlertDialogAction
               onClick={handleDelete}
-              disabled={isDeleting}
+              isLoading={isDeleting}
               className={buttonVariants({ variant: "destructive" })}
             >
-              {isDeleting ? "Deleting..." : "Delete"}
+              Delete
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

@@ -1,21 +1,24 @@
 "use client";
 
-import { useForm, Controller } from "react-hook-form";
-import { yupResolver } from "@hookform/resolvers/yup";
-import { useRouter } from "next/navigation";
+import {
+  AdvancedSelect,
+  AdvancedSelectOption,
+} from "@/components/ui/advanced-select";
 import { Button } from "@/components/ui/button";
-import { Field, FieldLabel, FieldError } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Field, FieldError, FieldLabel } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
 import { MultiSelect, Option } from "@/components/ui/multi-select";
-import { AdvancedSelect, AdvancedSelectOption } from "@/components/ui/advanced-select";
-import { createDoctorSchema } from "@/schema/doctorSchema";
+import { Textarea } from "@/components/ui/textarea";
+import type { Department, Specialization } from "@/lib/dataTypes";
 import { client } from "@/lib/orpc";
+import { createDoctorSchema } from "@/schema/doctorSchema";
+import { yupResolver } from "@hookform/resolvers/yup";
 import { createSafeClient } from "@orpc/client";
+import { useRouter } from "next/navigation";
+import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
 import type { InferType } from "yup";
-import type { Department, Specialization } from "@/lib/dataTypes";
 
 const safeClient = createSafeClient(client);
 
@@ -229,7 +232,7 @@ export function CreateDoctorForm({
                   <FieldLabel>Specializations</FieldLabel>
                   <MultiSelect
                     value={specializationOptions.filter((opt) =>
-                      (field.value || []).includes(opt.value)
+                      (field.value || []).includes(opt.value),
                     )}
                     onChange={(selected) =>
                       field.onChange(selected.map((s) => s.value))
@@ -321,8 +324,8 @@ export function CreateDoctorForm({
           <Button type="button" variant="outline" onClick={handleCancel}>
             Cancel
           </Button>
-          <Button type="submit" disabled={isSubmitting}>
-            {isSubmitting ? "Creating..." : "Create Doctor"}
+          <Button type="submit" isLoading={isSubmitting}>
+            Create Doctor
           </Button>
         </div>
       </fieldset>

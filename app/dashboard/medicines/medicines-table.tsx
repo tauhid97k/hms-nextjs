@@ -68,6 +68,7 @@ const MedicinesTable = ({
   const [selectedMedicine, setSelectedMedicine] = useState<Medicine | null>(
     null,
   );
+  const [isDeleting, setIsDeleting] = useState(false);
   const [searchTerm, setSearchTerm] = useState(
     searchParams.get("search") || "",
   );
@@ -137,15 +138,18 @@ const MedicinesTable = ({
   const handleDelete = async () => {
     if (!selectedMedicine) return;
 
+    setIsDeleting(true);
     const { error } = await safeClient.medicines.delete(selectedMedicine.id);
     if (error) {
       toast.error(error.message || "Failed to delete medicine");
+      setIsDeleting(false);
       return;
     }
     setOpenDeleteDialog(false);
     setSelectedMedicine(null);
     toast.success("Medicine deleted successfully");
     router.refresh();
+    setIsDeleting(false);
   };
 
   // Debounced search handler
@@ -648,12 +652,10 @@ const MedicinesTable = ({
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel onClick={() => setOpenDeleteDialog(false)}>
-              Cancel
-            </AlertDialogCancel>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
             <AlertDialogAction
-              type="submit"
               onClick={handleDelete}
+              isLoading={isDeleting}
               className={buttonVariants({ variant: "destructive" })}
             >
               Delete

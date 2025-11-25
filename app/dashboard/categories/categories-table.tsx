@@ -63,6 +63,7 @@ const CategoriesTable = ({
   const [selectedCategory, setSelectedCategory] = useState<Category | null>(
     null,
   );
+  const [isDeleting, setIsDeleting] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -121,15 +122,18 @@ const CategoriesTable = ({
   const handleDelete = async () => {
     if (!selectedCategory) return;
 
+    setIsDeleting(true);
     const { error } = await safeClient.categories.delete(selectedCategory.id);
     if (error) {
       toast.error(error.message || "Failed to delete category");
+      setIsDeleting(false);
       return;
     }
     setOpenDeleteDialog(false);
     setSelectedCategory(null);
     toast.success("Category deleted successfully");
     router.refresh();
+    setIsDeleting(false);
   };
 
   // Debounced search handler
@@ -405,12 +409,10 @@ const CategoriesTable = ({
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel onClick={() => setOpenDeleteDialog(false)}>
-              Cancel
-            </AlertDialogCancel>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
             <AlertDialogAction
-              type="submit"
               onClick={handleDelete}
+              isLoading={isDeleting}
               className={buttonVariants({ variant: "destructive" })}
             >
               Delete

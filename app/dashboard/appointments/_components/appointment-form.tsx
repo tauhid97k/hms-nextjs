@@ -204,7 +204,7 @@ export function AppointmentForm({
           <LuPrinter />
           Register & Print
         </Button>
-        <Button type="submit" disabled={isLoading} isLoading={isLoading}>
+        <Button type="submit" isLoading={isLoading}>
           Register Appointment
         </Button>
       </div>

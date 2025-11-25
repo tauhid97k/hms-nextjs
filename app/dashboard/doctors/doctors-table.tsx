@@ -1,6 +1,10 @@
 "use client";
 
 import {
+  AdvancedSelect,
+  AdvancedSelectOption,
+} from "@/components/ui/advanced-select";
+import {
   AlertDialog,
   AlertDialogAction,
   AlertDialogCancel,
@@ -337,38 +341,36 @@ export function DoctorsTable({
             onChange={(e) => handleSearchChange(e.target.value)}
             className="max-w-xs"
           />
-          <Select
+          <AdvancedSelect
             value={departmentFilter}
-            onValueChange={handleDepartmentChange}
-          >
-            <SelectTrigger className="w-[180px]">
-              <SelectValue placeholder="Department" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All Departments</SelectItem>
-              {departments.map((dept) => (
-                <SelectItem key={dept.id} value={dept.id}>
-                  {dept.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <Select
+            onChange={handleDepartmentChange}
+            placeholder="Department"
+            className="w-[200px]"
+            options={
+              [
+                { value: "all", label: "All Departments" },
+                ...departments.map((dept) => ({
+                  value: dept.id,
+                  label: dept.name,
+                })),
+              ] as AdvancedSelectOption[]
+            }
+          />
+          <AdvancedSelect
             value={specializationFilter}
-            onValueChange={handleSpecializationChange}
-          >
-            <SelectTrigger className="w-[180px]">
-              <SelectValue placeholder="Specialization" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All Specializations</SelectItem>
-              {specializations.map((spec) => (
-                <SelectItem key={spec.id} value={spec.id}>
-                  {spec.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+            onChange={handleSpecializationChange}
+            placeholder="Specialization"
+            className="w-[200px]"
+            options={
+              [
+                { value: "all", label: "All Specializations" },
+                ...specializations.map((spec) => ({
+                  value: spec.id,
+                  label: spec.name,
+                })),
+              ] as AdvancedSelectOption[]
+            }
+          />
           <Select
             value={availabilityFilter}
             onValueChange={handleAvailabilityChange}
@@ -405,13 +407,13 @@ export function DoctorsTable({
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={isDeleting}>Cancel</AlertDialogCancel>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
             <AlertDialogAction
               onClick={handleDelete}
-              disabled={isDeleting}
+              isLoading={isDeleting}
               className={buttonVariants({ variant: "destructive" })}
             >
-              {isDeleting ? "Deleting..." : "Delete"}
+              Delete
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

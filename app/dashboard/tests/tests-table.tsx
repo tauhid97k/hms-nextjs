@@ -78,6 +78,7 @@ export const TestsTable = ({
   const [openEditDialog, setOpenEditDialog] = useState(false);
   const [openDeleteDialog, setOpenDeleteDialog] = useState(false);
   const [selectedTest, setSelectedTest] = useState<TestTableRow | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
   const [searchTerm, setSearchTerm] = useState(
     searchParams.get("search") || "",
   );
@@ -149,15 +150,18 @@ export const TestsTable = ({
   const handleDelete = async () => {
     if (!selectedTest) return;
 
+    setIsDeleting(true);
     const { error } = await safeClient.tests.delete(selectedTest.id);
     if (error) {
       toast.error(error.message || "Failed to delete test");
+      setIsDeleting(false);
       return;
     }
     setOpenDeleteDialog(false);
     setSelectedTest(null);
     toast.success("Test deleted successfully");
     router.refresh();
+    setIsDeleting(false);
   };
 
   // Handle Toggle Status
@@ -627,11 +631,10 @@ export const TestsTable = ({
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel onClick={() => setOpenDeleteDialog(false)}>
-              Cancel
-            </AlertDialogCancel>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
             <AlertDialogAction
               onClick={handleDelete}
+              isLoading={isDeleting}
               className={buttonVariants({ variant: "destructive" })}
             >
               Delete
