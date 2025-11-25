@@ -317,7 +317,7 @@ export default function PrescriptionsTable({
         open={!!viewPrescription}
         onOpenChange={() => setViewPrescription(null)}
       >
-        <DialogContent className="max-h-[90vh] max-w-3xl overflow-y-auto">
+        <DialogContent className="max-w-3xl">
           <DialogHeader>
             <DialogTitle>Prescription Details</DialogTitle>
             <DialogDescription>
@@ -344,9 +344,9 @@ export default function PrescriptionsTable({
 
               {/* Hospitalization Alert */}
               {viewPrescription.needsHospitalization && (
-                <div className="rounded-lg border border-emerald-700 bg-zinc-950 p-4">
+                <div className="rounded-lg border border-amber-400 bg-amber-50 p-4 dark:border-amber-600 dark:bg-zinc-950">
                   <div className="flex flex-col gap-2">
-                    <p className="flex items-center gap-2 font-medium text-emerald-500">
+                    <p className="flex items-center gap-2 font-medium text-amber-500">
                       <CircleAlert />
                       <span>Hospitalization Recommended</span>
                     </p>
@@ -415,7 +415,7 @@ export default function PrescriptionsTable({
                                   ` (${item.medicine.strength})`}
                               </p>
                               {item.isOptional && (
-                                <Badge variant="secondary" className="text-xs">
+                                <Badge variant="outline" className="text-xs">
                                   Optional
                                 </Badge>
                               )}
@@ -446,7 +446,7 @@ export default function PrescriptionsTable({
               {/* Tests */}
               {viewPrescription.tests.length > 0 && (
                 <div className="space-y-3">
-                  <h3 className="font-medium">Recommended Tests</h3>
+                  <h3 className="font-medium">Tests</h3>
                   <div className="space-y-2">
                     {viewPrescription.tests.map((test, index) => (
                       <div
@@ -460,7 +460,7 @@ export default function PrescriptionsTable({
                                 {index + 1}. {test.testType?.name || "Unknown"}
                               </p>
                               {test.isOptional && (
-                                <Badge variant="secondary" className="text-xs">
+                                <Badge variant="outline" className="text-xs">
                                   Optional
                                 </Badge>
                               )}

@@ -498,7 +498,38 @@ onKeyDown={(e) => handleRemove(e as any)}
 
 ---
 
-### ✅ **Rule #13: Form FieldSet Pattern**
+### ✅ **Rule #13: Dialog/Modal Content Styling**
+
+**Problem:** Adding unnecessary overflow classes to DialogContent
+
+**Rule:**
+
+- ✅ Never add `overflow-y-auto` or `max-h-*` to `DialogContent`
+- ✅ The modal component already handles responsiveness and scrolling
+- ✅ Only use `max-w-*` to control width if needed
+
+**Implementation:**
+
+```typescript
+// ✅ CORRECT: Let modal handle overflow
+<Dialog open={open} onOpenChange={onOpenChange}>
+  <DialogContent className="max-w-3xl">
+    <DialogHeader>
+      <DialogTitle>Title</DialogTitle>
+    </DialogHeader>
+    {/* Content */}
+  </DialogContent>
+</Dialog>
+
+// ❌ WRONG: Adding overflow classes
+<DialogContent className="max-h-[90vh] max-w-3xl overflow-y-auto">
+  {/* Don't do this - modal already handles scrolling */}
+</DialogContent>
+```
+
+---
+
+### ✅ **Rule #14: Form FieldSet Pattern**
 
 **Problem:** Form fields not properly disabled during submission
 
@@ -674,7 +705,7 @@ Before submitting code, verify:
 ### Frontend
 
 - [ ] Using `safeClient` in client components
-- [ ] Modal pattern follows rules (always render)
+- [ ] Modal pattern follows rules (always render, no overflow classes)
 - [ ] Button loading states implemented
 - [ ] Dropdown menus have icons
 - [ ] Form labels use `FieldLabel` component
