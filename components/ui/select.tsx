@@ -152,7 +152,8 @@ const SelectScrollDownButton = React.forwardRef<
     <LuChevronDown className="size-4" />
   </SelectPrimitive.ScrollDownButton>
 ));
-SelectScrollDownButton.displayName = SelectPrimitive.ScrollDownButton.displayName;
+SelectScrollDownButton.displayName =
+  SelectPrimitive.ScrollDownButton.displayName;
 
 export {
   SelectRoot as Select,
