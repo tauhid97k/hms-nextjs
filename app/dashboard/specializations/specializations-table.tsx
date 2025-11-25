@@ -17,8 +17,6 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown";
 import { Input } from "@/components/ui/input";
@@ -210,8 +208,6 @@ export function SpecializationsTable({
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
-              <DropdownMenuLabel>Actions</DropdownMenuLabel>
-              <DropdownMenuSeparator />
               <DropdownMenuItem
                 onClick={() => {
                   setEditingSpecialization(specialization);
@@ -227,7 +223,6 @@ export function SpecializationsTable({
                 <LuPower />
                 {specialization.isActive ? "Deactivate" : "Activate"}
               </DropdownMenuItem>
-              <DropdownMenuSeparator />
               <DropdownMenuItem
                 variant="destructive"
                 onClick={() => setDeletingSpecialization(specialization)}
@@ -284,16 +279,14 @@ export function SpecializationsTable({
         onOpenChange={setIsCreateDialogOpen}
       />
 
-      {editingSpecialization && (
-        <EditSpecializationDialog
-          specialization={editingSpecialization}
-          open={isEditDialogOpen}
-          onOpenChange={(open) => {
-            setIsEditDialogOpen(open);
-            if (!open) setEditingSpecialization(null);
-          }}
-        />
-      )}
+      <EditSpecializationDialog
+        specialization={editingSpecialization}
+        open={isEditDialogOpen}
+        onOpenChange={(open) => {
+          setIsEditDialogOpen(open);
+          if (!open) setEditingSpecialization(null);
+        }}
+      />
 
       <AlertDialog
         open={!!deletingSpecialization}

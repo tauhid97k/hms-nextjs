@@ -17,8 +17,6 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown";
 import { Input } from "@/components/ui/input";
@@ -241,8 +239,6 @@ export function PatientsTable({ initialData }: PatientsTableProps) {
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
-              <DropdownMenuLabel>Actions</DropdownMenuLabel>
-              <DropdownMenuSeparator />
               <DropdownMenuItem asChild>
                 <Link href={`/dashboard/patients/${patient.id}`}>
                   <LuEye />
@@ -255,7 +251,6 @@ export function PatientsTable({ initialData }: PatientsTableProps) {
                   Edit
                 </Link>
               </DropdownMenuItem>
-              <DropdownMenuSeparator />
               <DropdownMenuItem
                 variant="destructive"
                 onClick={() => setDeletingPatient(patient)}

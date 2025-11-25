@@ -19,7 +19,7 @@ import { updateDepartmentSchema } from "@/schema/departmentSchema";
 import { yupResolver } from "@hookform/resolvers/yup";
 import { createSafeClient } from "@orpc/client";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
 import type { InferType } from "yup";
@@ -29,7 +29,7 @@ const safeClient = createSafeClient(client);
 type UpdateDepartmentFormData = InferType<typeof updateDepartmentSchema>;
 
 type EditDepartmentDialogProps = {
-  department: Department;
+  department: Department | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 };
@@ -44,25 +44,18 @@ export function EditDepartmentDialog({
 
   const form = useForm({
     resolver: yupResolver(updateDepartmentSchema),
-    defaultValues: {
-      name: department.name,
-      code: department.code,
-      description: department.description,
-      isActive: department.isActive,
-    },
+    values: department
+      ? {
+          name: department.name,
+          code: department.code,
+          description: department.description,
+          isActive: department.isActive,
+        }
+      : undefined,
   });
 
-  // Reset form when department changes
-  useEffect(() => {
-    form.reset({
-      name: department.name,
-      code: department.code,
-      description: department.description,
-      isActive: department.isActive,
-    });
-  }, [department, form]);
-
   const onSubmit = async (data: UpdateDepartmentFormData) => {
+    if (!department) return;
     setIsLoading(true);
     const { error } = await safeClient.departments.update({
       id: department.id,

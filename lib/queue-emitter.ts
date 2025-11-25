@@ -208,6 +208,7 @@ export async function reAdjustQueuePositions(
 /**
  * Remove appointment from queue and re-adjust positions
  * Used when cancelling or completing appointments
+ * Note: This is called AFTER status is updated, so we check for CANCELLED/COMPLETED status
  */
 export async function removeFromQueue(appointmentId: string): Promise<void> {
   await prisma.$transaction(async (tx) => {
@@ -226,12 +227,13 @@ export async function removeFromQueue(appointmentId: string): Promise<void> {
       throw new Error("Appointment not found");
     }
 
-    // Only re-adjust if appointment was in active queue
+    // Re-adjust queue positions when appointment is cancelled or completed
+    // (status was just changed, so we check for the new status)
     if (
-      appointment.status === "WAITING" ||
-      appointment.status === "IN_CONSULTATION"
+      appointment.status === "CANCELLED" ||
+      appointment.status === "COMPLETED"
     ) {
-      // Re-adjust queue positions
+      // Re-adjust queue positions for remaining active appointments
       await reAdjustQueuePositions(
         appointment.doctorId,
         appointment.appointmentDate,

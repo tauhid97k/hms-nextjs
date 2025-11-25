@@ -17,12 +17,19 @@ import { ColumnDef } from "@tanstack/react-table";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { LuArrowLeft, LuEllipsisVertical, LuEye } from "react-icons/lu";
+import {
+  LuArrowLeft,
+  LuCheck,
+  LuEllipsisVertical,
+  LuEye,
+  LuStethoscope,
+  LuX,
+} from "react-icons/lu";
 import { toast } from "sonner";
 
 const safeClient = createSafeClient(client);
 
-type Appointment = {
+type QueueAppointment = {
   id: string;
   serialNumber: number;
   queuePosition: number;
@@ -38,11 +45,22 @@ type Appointment = {
     gender: string | null;
     phone: string;
   };
+  doctor: {
+    id: string;
+    user: {
+      name: string;
+      email: string;
+    } | null;
+  };
+  initiatedByUser: {
+    id: string;
+    name: string;
+  } | null;
 };
 
 type DoctorQueueDetailProps = {
   doctor: Doctor;
-  initialQueue: Appointment[];
+  initialQueue: QueueAppointment[];
 };
 
 const statusColors = {
@@ -75,14 +93,13 @@ export function DoctorQueueDetail({
 
   const handleStatusChange = async (
     appointmentId: string,
-    status: string,
-    employeeId: string,
+    status: "WAITING" | "IN_CONSULTATION" | "COMPLETED" | "CANCELLED",
   ) => {
     setIsUpdating(appointmentId);
 
     const { error } = await safeClient.appointments.updateStatus({
       id: appointmentId,
-      status: status as any,
+      status,
     });
 
     if (error) {
@@ -99,7 +116,7 @@ export function DoctorQueueDetail({
     setIsUpdating(null);
   };
 
-  const handleCallNext = async (employeeId: string) => {
+  const handleCallNext = async () => {
     setIsUpdating("calling");
 
     const { error } = await safeClient.appointments.callNextPatient({
@@ -116,10 +133,7 @@ export function DoctorQueueDetail({
     setIsUpdating(null);
   };
 
-  // Get employee ID from doctor (temporary - should come from session)
-  const employeeId = doctor.id;
-
-  const columns: ColumnDef<Appointment>[] = [
+  const columns: ColumnDef<QueueAppointment>[] = [
     {
       accessorKey: "serialNumber",
       header: "Serial #",
@@ -225,39 +239,30 @@ export function DoctorQueueDetail({
                   {appointment.status === "WAITING" && (
                     <DropdownMenuItem
                       onClick={() =>
-                        handleStatusChange(
-                          appointment.id,
-                          "IN_CONSULTATION",
-                          employeeId,
-                        )
+                        handleStatusChange(appointment.id, "IN_CONSULTATION")
                       }
                     >
+                      <LuStethoscope />
                       Mark as In Consultation
                     </DropdownMenuItem>
                   )}
                   {appointment.status === "IN_CONSULTATION" && (
                     <DropdownMenuItem
                       onClick={() =>
-                        handleStatusChange(
-                          appointment.id,
-                          "COMPLETED",
-                          employeeId,
-                        )
+                        handleStatusChange(appointment.id, "COMPLETED")
                       }
                     >
+                      <LuCheck />
                       Mark as Completed
                     </DropdownMenuItem>
                   )}
                   <DropdownMenuItem
                     variant="destructive"
                     onClick={() =>
-                      handleStatusChange(
-                        appointment.id,
-                        "CANCELLED",
-                        employeeId,
-                      )
+                      handleStatusChange(appointment.id, "CANCELLED")
                     }
                   >
+                    <LuX />
                     Cancel Appointment
                   </DropdownMenuItem>
                 </>
@@ -368,10 +373,10 @@ export function DoctorQueueDetail({
           </div>
           {waitingCount > 0 && (
             <Button
-              onClick={() => handleCallNext(employeeId)}
-              disabled={isUpdating === "calling"}
+              onClick={handleCallNext}
+              isLoading={isUpdating === "calling"}
             >
-              {isUpdating === "calling" ? "Calling..." : "Call Next Patient"}
+              Call Next Patient
             </Button>
           )}
         </div>

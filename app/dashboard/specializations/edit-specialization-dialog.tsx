@@ -31,7 +31,7 @@ type UpdateSpecializationFormData = InferType<
 >;
 
 type EditSpecializationDialogProps = {
-  specialization: Specialization;
+  specialization: Specialization | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 };
@@ -46,15 +46,18 @@ export function EditSpecializationDialog({
 
   const form = useForm<UpdateSpecializationFormData>({
     resolver: yupResolver(updateSpecializationSchema),
-    defaultValues: {
-      name: specialization.name,
-      code: specialization.code,
-      description: specialization.description || "",
-      isActive: specialization.isActive,
-    },
+    values: specialization
+      ? {
+          name: specialization.name,
+          code: specialization.code,
+          description: specialization.description || "",
+          isActive: specialization.isActive,
+        }
+      : undefined,
   });
 
   const onSubmit = async (data: UpdateSpecializationFormData) => {
+    if (!specialization) return;
     setIsLoading(true);
     const { error } = await safeClient.specializations.update({
       id: specialization.id,

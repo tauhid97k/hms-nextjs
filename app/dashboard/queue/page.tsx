@@ -2,8 +2,6 @@ import { client } from "@/lib/orpc";
 import { format } from "date-fns";
 import { QueueTable } from "./_components/queue-table";
 
-export const dynamic = "force-dynamic";
-
 type SearchParams = Promise<{ [key: string]: string | string[] | undefined }>;
 
 type Appointment = {

@@ -307,10 +307,11 @@ export function CreateDoctorForm({
               <Field>
                 <div className="flex items-center gap-2">
                   <Checkbox
+                    id="isAvailable"
                     checked={field.value}
                     onCheckedChange={field.onChange}
                   />
-                  <FieldLabel className="!mb-0">
+                  <FieldLabel htmlFor="isAvailable" className="!mb-0">
                     Available for appointments
                   </FieldLabel>
                 </div>

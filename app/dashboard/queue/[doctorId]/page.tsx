@@ -2,8 +2,6 @@ import { client } from "@/lib/orpc";
 import { notFound } from "next/navigation";
 import { DoctorQueueDetail } from "../_components/doctor-queue-detail";
 
-export const dynamic = "force-dynamic";
-
 export default async function DoctorQueuePage({
   params,
 }: {

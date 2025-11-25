@@ -17,8 +17,6 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown";
 import { Input } from "@/components/ui/input";
@@ -201,8 +199,6 @@ export function DepartmentsTable({ initialData }: DepartmentsTableProps) {
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
-              <DropdownMenuLabel>Actions</DropdownMenuLabel>
-              <DropdownMenuSeparator />
               <DropdownMenuItem
                 onClick={() => {
                   setEditingDepartment(department);
@@ -225,7 +221,6 @@ export function DepartmentsTable({ initialData }: DepartmentsTableProps) {
                   </>
                 )}
               </DropdownMenuItem>
-              <DropdownMenuSeparator />
               <DropdownMenuItem
                 variant="destructive"
                 onClick={() => setDeletingDepartment(department)}
@@ -283,16 +278,14 @@ export function DepartmentsTable({ initialData }: DepartmentsTableProps) {
         onOpenChange={setIsCreateDialogOpen}
       />
 
-      {editingDepartment && (
-        <EditDepartmentDialog
-          department={editingDepartment}
-          open={isEditDialogOpen}
-          onOpenChange={(open) => {
-            setIsEditDialogOpen(open);
-            if (!open) setEditingDepartment(null);
-          }}
-        />
-      )}
+      <EditDepartmentDialog
+        department={editingDepartment}
+        open={isEditDialogOpen}
+        onOpenChange={(open) => {
+          setIsEditDialogOpen(open);
+          if (!open) setEditingDepartment(null);
+        }}
+      />
 
       <AlertDialog
         open={!!deletingDepartment}

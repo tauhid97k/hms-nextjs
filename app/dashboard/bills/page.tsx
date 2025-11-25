@@ -1,8 +1,6 @@
 import { client } from "@/lib/orpc";
 import { BillsTable } from "./_components/bills-table";
 
-export const dynamic = "force-dynamic";
-
 export default async function BillsPage({
   searchParams,
 }: {
@@ -11,7 +9,14 @@ export default async function BillsPage({
   const params = await searchParams;
   const page = Number(params.page) || 1;
   const limit = Number(params.limit) || 10;
-  const status = params.status as "PENDING" | "PARTIAL" | "PAID" | "REFUNDED" | "CANCELLED" | "DUE" | undefined;
+  const status = params.status as
+    | "PENDING"
+    | "PARTIAL"
+    | "PAID"
+    | "REFUNDED"
+    | "CANCELLED"
+    | "DUE"
+    | undefined;
   const patientId = params.patientId as string | undefined;
   const search = params.search as string | undefined;
 
