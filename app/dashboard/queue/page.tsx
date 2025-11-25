@@ -1,6 +1,6 @@
 import { client } from "@/lib/orpc";
-import { QueueTable } from "./_components/queue-table";
 import { format } from "date-fns";
+import { QueueTable } from "./_components/queue-table";
 
 export const dynamic = "force-dynamic";
 
@@ -33,6 +33,9 @@ export default async function QueuePage(props: { searchParams: SearchParams }) {
     page: 1,
     limit: 100,
     isAvailable: "true",
+    search: "",
+    departmentId: "",
+    specializationId: "",
   });
 
   // Fetch appointments with filters
@@ -71,10 +74,5 @@ export default async function QueuePage(props: { searchParams: SearchParams }) {
       (queueData) => queueData.totalInQueue > 0 || (!doctorId && !status),
     ); // Show all if no filters, otherwise only filtered results
 
-  return (
-    <QueueTable
-      initialData={queuesData}
-      doctors={doctorsData.data}
-    />
-  );
+  return <QueueTable initialData={queuesData} doctors={doctorsData.data} />;
 }

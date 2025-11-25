@@ -1,7 +1,7 @@
 import prisma from "@/lib/prisma";
-import { os } from "@orpc/server";
 import { number, object, string } from "yup";
 import { BillStatus, Prisma } from "../prisma/generated/client";
+import { os } from "./context";
 
 // Get all bills with pagination and filters
 export const getBills = os
@@ -100,6 +100,7 @@ export const getBills = os
         page,
         limit,
         total,
+        totalPages: Math.ceil(total / limit),
       },
     };
   });

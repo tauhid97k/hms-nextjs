@@ -2,9 +2,9 @@ import { getPaginationQuery } from "@/lib/pagination";
 import prisma from "@/lib/prisma";
 import { medicineSchema } from "@/schema/medicineSchema";
 import { paginationSchema } from "@/schema/paginationSchema";
-import { os } from "@orpc/server";
 import { object, string } from "yup";
 import { Prisma } from "../prisma/generated/client";
+import { os } from "./context";
 
 // Get all medicines with pagination
 export const getMedicines = os

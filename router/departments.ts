@@ -5,9 +5,9 @@ import {
   updateDepartmentSchema,
 } from "@/schema/departmentSchema";
 import { paginationSchema } from "@/schema/paginationSchema";
-import { os } from "@orpc/server";
 import { object, string } from "yup";
 import { Prisma } from "../prisma/generated/client";
+import { os } from "./context";
 
 // Get all departments with pagination
 export const getDepartments = os
@@ -131,8 +131,8 @@ export const createDepartment = os
 // Update department
 export const updateDepartment = os
   .route({
-    method: "PUT",
-    path: "/departments",
+    method: "PATCH",
+    path: "/departments/:id",
     summary: "Update a department",
   })
   .input(

@@ -105,6 +105,7 @@ export const getPatients = os
         page: input.page,
         limit: input.limit,
         total,
+        totalPages: Math.ceil(total / input.limit),
       },
     };
   });
@@ -205,8 +206,8 @@ export const createPatient = protectedOS
 // Update patient
 export const updatePatient = os
   .route({
-    method: "PUT",
-    path: "/patients",
+    method: "PATCH",
+    path: "/patients/:id",
     summary: "Update a patient",
   })
   .input(

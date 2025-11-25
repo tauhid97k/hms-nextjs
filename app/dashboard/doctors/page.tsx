@@ -12,10 +12,16 @@ export default async function DoctorsPage(props: {
   const searchParams = await props.searchParams;
   const page = searchParams.page ? Number(searchParams.page) : 1;
   const limit = searchParams.limit ? Number(searchParams.limit) : 10;
-  const search = searchParams.search ? String(searchParams.search) : undefined;
-  const departmentId = searchParams.departmentId ? String(searchParams.departmentId) : "all";
-  const specializationId = searchParams.specializationId ? String(searchParams.specializationId) : "all";
-  const isAvailable = searchParams.isAvailable ? String(searchParams.isAvailable) : "all";
+  const search = searchParams.search ? String(searchParams.search) : "";
+  const departmentId = searchParams.departmentId
+    ? String(searchParams.departmentId)
+    : "all";
+  const specializationId = searchParams.specializationId
+    ? String(searchParams.specializationId)
+    : "all";
+  const isAvailable = searchParams.isAvailable
+    ? String(searchParams.isAvailable)
+    : "all";
 
   // Fetch doctors, departments, and specializations
   const [doctors, departments, specializations] = await Promise.all([

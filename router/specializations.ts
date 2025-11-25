@@ -1,13 +1,13 @@
-import prisma from "@/lib/prisma";
 import { getPaginationQuery } from "@/lib/pagination";
+import prisma from "@/lib/prisma";
 import { paginationSchema } from "@/schema/paginationSchema";
 import {
   createSpecializationSchema,
   updateSpecializationSchema,
 } from "@/schema/specializationSchema";
-import { os } from "@orpc/server";
 import { object, string } from "yup";
 import { Prisma } from "../prisma/generated/client";
+import { os } from "./context";
 
 // Get all specializations with pagination
 export const getSpecializations = os
@@ -66,6 +66,7 @@ export const getSpecializations = os
         page: input.page,
         limit: input.limit,
         total,
+        totalPages: Math.ceil(total / input.limit),
       },
     };
   });
@@ -137,8 +138,8 @@ export const createSpecialization = os
 // Update specialization
 export const updateSpecialization = os
   .route({
-    method: "PUT",
-    path: "/specializations",
+    method: "PATCH",
+    path: "/specializations/:id",
     summary: "Update a specialization",
   })
   .input(

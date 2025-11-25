@@ -11,7 +11,13 @@ import {
   updateAppointmentStatus,
 } from "./appointments";
 import { getBill, getBills, updateBillStatus } from "./bills";
-import { createCategory, deleteCategory, getCategories } from "./categories";
+import {
+  createCategory,
+  deleteCategory,
+  getCategories,
+  getCategory,
+  updateCategory,
+} from "./categories";
 import {
   createDepartment,
   deleteDepartment,
@@ -66,6 +72,7 @@ import {
 import {
   createTest,
   deleteTest,
+  getTest,
   getTests,
   toggleTestStatus,
   updateTest,
@@ -73,8 +80,10 @@ import {
 
 export const router = {
   categories: {
-    get: getCategories,
+    getAll: getCategories,
+    getOne: getCategory,
     create: createCategory,
+    update: updateCategory,
     delete: deleteCategory,
   },
   departments: {
@@ -153,6 +162,7 @@ export const router = {
   },
   tests: {
     getAll: getTests,
+    getOne: getTest,
     create: createTest,
     update: updateTest,
     delete: deleteTest,

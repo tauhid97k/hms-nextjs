@@ -39,26 +39,31 @@ import { Textarea } from "@/components/ui/textarea";
 import { Category, PaginatedData } from "@/lib/dataTypes";
 import { formatDateTime } from "@/lib/date-format";
 import { client } from "@/lib/orpc";
-import { createSafeClient } from "@orpc/client";
-
-const safeClient = createSafeClient(client);
 import { categorySchema, CategorySchemaType } from "@/schema/categorySchema";
 import { yupResolver } from "@hookform/resolvers/yup";
+import { createSafeClient } from "@orpc/client";
 import { ColumnDef } from "@tanstack/react-table";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { Controller, useForm } from "react-hook-form";
-import { LuEllipsisVertical, LuEye, LuPencil, LuTrash } from "react-icons/lu";
+import { LuEllipsisVertical, LuPencil, LuTrash } from "react-icons/lu";
 import { toast } from "sonner";
+import { useDebounceCallback } from "usehooks-ts";
+
+const safeClient = createSafeClient(client);
 
 const CategoriesTable = ({
   categories,
 }: {
   categories: PaginatedData<Category>;
 }) => {
-  const [openCategoryForm, setOpenCategoryForm] = useState(false);
+  const [openCreateDialog, setOpenCreateDialog] = useState(false);
+  const [openEditDialog, setOpenEditDialog] = useState(false);
   const [openDeleteDialog, setOpenDeleteDialog] = useState(false);
-  const [selectedId, setSelectedId] = useState<string>("");
+  const [selectedCategory, setSelectedCategory] = useState<Category | null>(
+    null,
+  );
+  const [searchTerm, setSearchTerm] = useState("");
   const router = useRouter();
   const searchParams = useSearchParams();
   const params = new URLSearchParams(searchParams);
@@ -72,34 +77,86 @@ const CategoriesTable = ({
     },
   });
 
-  // Handle Form Submit
-  const onSubmit = async (data: CategorySchemaType) => {
+  // Category edit form
+  const editForm = useForm({
+    resolver: yupResolver(categorySchema),
+    defaultValues: {
+      title: "",
+      description: "",
+    },
+  });
+
+  // Handle Create Submit
+  const onCreateSubmit = async (data: CategorySchemaType) => {
     const { error } = await safeClient.categories.create(data);
     if (error) {
       toast.error(error.message || "Failed to create category");
       return;
     }
-    setOpenCategoryForm(false);
+    setOpenCreateDialog(false);
     toast.success("Category created successfully");
     router.refresh();
     createForm.reset();
   };
 
-  // Handle Delete
-  const handleDelete = async (id: string) => {
-    if (!id) {
-      toast.error("Category ID is required");
+  // Handle Edit Submit
+  const onEditSubmit = async (data: CategorySchemaType) => {
+    if (!selectedCategory) return;
+
+    const { error } = await safeClient.categories.update({
+      id: selectedCategory.id,
+      ...data,
+    });
+    if (error) {
+      toast.error(error.message || "Failed to update category");
       return;
     }
+    setOpenEditDialog(false);
+    setSelectedCategory(null);
+    toast.success("Category updated successfully");
+    router.refresh();
+  };
 
-    const { error } = await safeClient.categories.delete(id);
+  // Handle Delete
+  const handleDelete = async () => {
+    if (!selectedCategory) return;
+
+    const { error } = await safeClient.categories.delete(selectedCategory.id);
     if (error) {
       toast.error(error.message || "Failed to delete category");
       return;
     }
     setOpenDeleteDialog(false);
+    setSelectedCategory(null);
     toast.success("Category deleted successfully");
     router.refresh();
+  };
+
+  // Debounced search handler
+  const handleSearchDebounced = useDebounceCallback((value: string) => {
+    const params = new URLSearchParams(searchParams);
+    if (value) {
+      params.set("search", value);
+    } else {
+      params.delete("search");
+    }
+    params.set("page", "1");
+    router.push(`?${params}`, { scroll: false });
+  }, 500);
+
+  const handleSearchChange = (value: string) => {
+    setSearchTerm(value);
+    handleSearchDebounced(value);
+  };
+
+  // Open Edit Dialog
+  const openEdit = (category: Category) => {
+    setSelectedCategory(category);
+    editForm.reset({
+      title: category.title,
+      description: category.description || "",
+    });
+    setOpenEditDialog(true);
   };
 
   // Handle Page Change
@@ -111,6 +168,7 @@ const CategoriesTable = ({
   // Handle Limit Change
   const handleLimitChange = (limit: string) => {
     params.set("limit", limit);
+    params.set("page", "1");
     router.push(`?${params}`, { scroll: false });
   };
 
@@ -161,18 +219,14 @@ const CategoriesTable = ({
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent>
-              <DropdownMenuItem>
-                <LuEye />
-                <span>View</span>
-              </DropdownMenuItem>
-              <DropdownMenuItem>
+              <DropdownMenuItem onClick={() => openEdit(row.original)}>
                 <LuPencil />
                 <span>Edit</span>
               </DropdownMenuItem>
               <DropdownMenuItem
                 variant="destructive"
                 onClick={() => {
-                  setSelectedId(row.original.id);
+                  setSelectedCategory(row.original);
                   setOpenDeleteDialog(true);
                 }}
               >
@@ -190,12 +244,18 @@ const CategoriesTable = ({
     <>
       <div className="mb-6 flex items-center justify-between gap-4">
         <h1 className="text-2xl font-medium">Categories</h1>
-        <Button onClick={() => setOpenCategoryForm(true)}>Add Category</Button>
+        <Button onClick={() => setOpenCreateDialog(true)}>Add Category</Button>
       </div>
 
       <div className="rounded-xl border bg-card p-6">
-        <div className="flex items-center justify-between gap-4 pb-6">
-          <Input type="search" placeholder="Search..." className="max-w-xs" />
+        <div className="mb-6 flex flex-wrap items-center gap-4">
+          <Input
+            type="search"
+            placeholder="Search categories..."
+            className="max-w-xs"
+            value={searchTerm}
+            onChange={(e) => handleSearchChange(e.target.value)}
+          />
         </div>
         <DataTable data={categories.data} columns={columns} />
         <Pagination
@@ -205,8 +265,8 @@ const CategoriesTable = ({
         />
       </div>
 
-      {/* Category creation dialog */}
-      <Dialog open={openCategoryForm} onOpenChange={setOpenCategoryForm}>
+      {/* Create Dialog */}
+      <Dialog open={openCreateDialog} onOpenChange={setOpenCreateDialog}>
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Add Category</DialogTitle>
@@ -214,7 +274,10 @@ const CategoriesTable = ({
               Fill the form to add a new category
             </DialogDescription>
           </DialogHeader>
-          <form onSubmit={createForm.handleSubmit(onSubmit)} autoComplete="off">
+          <form
+            onSubmit={createForm.handleSubmit(onCreateSubmit)}
+            autoComplete="off"
+          >
             <FieldSet disabled={createForm.formState.isSubmitting}>
               <FieldGroup>
                 <Controller
@@ -222,7 +285,9 @@ const CategoriesTable = ({
                   control={createForm.control}
                   render={({ field, fieldState }) => (
                     <Field data-invalid={fieldState.invalid}>
-                      <FieldLabel htmlFor="title">Title</FieldLabel>
+                      <FieldLabel htmlFor="title">
+                        Title <span className="text-destructive">*</span>
+                      </FieldLabel>
                       <Input {...field} id="title" />
                       <FieldError errors={[fieldState.error]} />
                     </Field>
@@ -234,7 +299,11 @@ const CategoriesTable = ({
                   render={({ field, fieldState }) => (
                     <Field data-invalid={fieldState.invalid}>
                       <FieldLabel htmlFor="description">Description</FieldLabel>
-                      <Textarea {...field} id="description" />
+                      <Textarea
+                        {...field}
+                        value={field.value || ""}
+                        id="description"
+                      />
                       <FieldError errors={[fieldState.error]} />
                     </Field>
                   )}
@@ -242,7 +311,7 @@ const CategoriesTable = ({
               </FieldGroup>
               <div className="flex items-center justify-end gap-3">
                 <Button
-                  onClick={() => setOpenCategoryForm(false)}
+                  onClick={() => setOpenCreateDialog(false)}
                   type="button"
                   variant="outline"
                 >
@@ -253,6 +322,72 @@ const CategoriesTable = ({
                   isLoading={createForm.formState.isSubmitting}
                 >
                   Add Category
+                </Button>
+              </div>
+            </FieldSet>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Edit Dialog */}
+      <Dialog open={openEditDialog} onOpenChange={setOpenEditDialog}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Edit Category</DialogTitle>
+            <DialogDescription>
+              Update the category details below
+            </DialogDescription>
+          </DialogHeader>
+          <form
+            onSubmit={editForm.handleSubmit(onEditSubmit)}
+            autoComplete="off"
+          >
+            <FieldSet disabled={editForm.formState.isSubmitting}>
+              <FieldGroup>
+                <Controller
+                  name="title"
+                  control={editForm.control}
+                  render={({ field, fieldState }) => (
+                    <Field data-invalid={fieldState.invalid}>
+                      <FieldLabel htmlFor="edit-title">
+                        Title <span className="text-destructive">*</span>
+                      </FieldLabel>
+                      <Input {...field} id="edit-title" />
+                      <FieldError errors={[fieldState.error]} />
+                    </Field>
+                  )}
+                />
+                <Controller
+                  name="description"
+                  control={editForm.control}
+                  render={({ field, fieldState }) => (
+                    <Field data-invalid={fieldState.invalid}>
+                      <FieldLabel htmlFor="edit-description">
+                        Description
+                      </FieldLabel>
+                      <Textarea
+                        {...field}
+                        value={field.value || ""}
+                        id="edit-description"
+                      />
+                      <FieldError errors={[fieldState.error]} />
+                    </Field>
+                  )}
+                />
+              </FieldGroup>
+              <div className="flex items-center justify-end gap-3">
+                <Button
+                  onClick={() => setOpenEditDialog(false)}
+                  type="button"
+                  variant="outline"
+                >
+                  Cancel
+                </Button>
+                <Button
+                  type="submit"
+                  isLoading={editForm.formState.isSubmitting}
+                >
+                  Update Category
                 </Button>
               </div>
             </FieldSet>
@@ -275,7 +410,7 @@ const CategoriesTable = ({
             </AlertDialogCancel>
             <AlertDialogAction
               type="submit"
-              onClick={() => handleDelete(selectedId)}
+              onClick={handleDelete}
               className={buttonVariants({ variant: "destructive" })}
             >
               Delete

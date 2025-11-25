@@ -12,6 +12,9 @@ export default async function NewAppointmentPage() {
       page: 1,
       limit: 100,
       isAvailable: "true",
+      search: "",
+      departmentId: "",
+      specializationId: "",
     }),
   ]);
 
@@ -25,7 +28,10 @@ export default async function NewAppointmentPage() {
         </p>
       </div>
 
-      <NewAppointmentForm patients={patientsData.data} doctors={doctorsData.data} />
+      <NewAppointmentForm
+        patients={patientsData.data}
+        doctors={doctorsData.data}
+      />
     </div>
   );
 }

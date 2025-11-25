@@ -2,9 +2,9 @@ import { getPaginationQuery } from "@/lib/pagination";
 import prisma from "@/lib/prisma";
 import { paginationSchema } from "@/schema/paginationSchema";
 import { testSchema } from "@/schema/testSchema";
-import { os } from "@orpc/server";
 import { object, string } from "yup";
 import { Prisma } from "../prisma/generated/client";
+import { os } from "./context";
 
 // Get all tests (with pagination and filters)
 export const getTests = os
@@ -70,8 +70,38 @@ export const getTests = os
         page,
         limit,
         total,
+        totalPages: Math.ceil(total / limit),
       },
     };
+  });
+
+// Get single test by ID
+export const getTest = os
+  .route({
+    method: "GET",
+    path: "/tests/:id",
+    summary: "Get test by ID",
+  })
+  .input(string().required())
+  .handler(async ({ input }) => {
+    const test = await prisma.test_types.findUnique({
+      where: { id: input },
+      include: {
+        lab: {
+          select: {
+            id: true,
+            name: true,
+            code: true,
+          },
+        },
+      },
+    });
+
+    if (!test) {
+      throw new Error("Test not found");
+    }
+
+    return test;
   });
 
 // Create test
@@ -99,7 +129,7 @@ export const createTest = os
 // Update test
 export const updateTest = os
   .route({
-    method: "PUT",
+    method: "PATCH",
     path: "/tests/:id",
     summary: "Update a test",
   })
