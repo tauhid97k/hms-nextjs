@@ -447,20 +447,25 @@ model medicine_instructions {
 }
 
 model prescriptions {
-  id              String               @id @default(ulid())
-  appointmentId   String               @unique
-  doctorId        String
-  notes           String?
-  followUpDate    DateTime?
-  initiatedBy     String
-  createdAt       DateTime             @default(now())
-  updatedAt       DateTime             @updatedAt
-  appointment     appointments         @relation(fields: [appointmentId], references: [id])
-  doctor          employees            @relation(fields: [doctorId], references: [id])
-  initiatedByUser users                @relation("InitiatedPrescriptions", fields: [initiatedBy], references: [id])
-  items           prescription_items[]
-  tests           prescription_tests[]
+  id                   String               @id @default(ulid())
+  prescriptionId       String?              @unique // PRS25-000001 format
+  appointmentId        String               @unique
+  doctorId             String
+  notes                String?
+  followUpDate         DateTime?
+  needsHospitalization Boolean              @default(false)
+  hospitalizationNotes String?              @db.Text
+  initiatedBy          String
+  createdAt            DateTime             @default(now())
+  updatedAt            DateTime             @updatedAt
+  appointment          appointments         @relation(fields: [appointmentId], references: [id])
+  doctor               employees            @relation(fields: [doctorId], references: [id])
+  initiatedByUser      users                @relation("InitiatedPrescriptions", fields: [initiatedBy], references: [id])
+  items                prescription_items[]
+  tests                prescription_tests[]
+  testOrders           test_orders[]
 
+  @@index([prescriptionId])
   @@index([doctorId])
   @@index([createdAt])
   @@index([initiatedBy])
@@ -488,12 +493,15 @@ model prescription_tests {
   testTypeId     String
   notes          String?
   isOptional     Boolean       @default(false)
+  status         String        @default("PENDING") // PENDING, ORDERED, DECLINED, CANCELLED
   createdAt      DateTime      @default(now())
   prescription   prescriptions @relation(fields: [prescriptionId], references: [id], onDelete: Cascade)
   testType       test_types    @relation(fields: [testTypeId], references: [id])
+  testOrder      test_orders?
 
   @@index([prescriptionId])
   @@index([testTypeId])
+  @@index([status])
 }
 
 model labs {
@@ -548,20 +556,26 @@ model test_templates {
 }
 
 model test_orders {
-  id              String        @id @default(ulid())
-  appointmentId   String
-  testTypeId      String
-  initiatedBy     String
-  status          TestStatus    @default(ORDERED)
-  priority        String        @default("normal")
-  createdAt       DateTime      @default(now())
-  updatedAt       DateTime      @updatedAt
-  billId          String?
-  appointment     appointments  @relation(fields: [appointmentId], references: [id])
-  testType        test_types    @relation(fields: [testTypeId], references: [id])
-  initiatedByUser users         @relation("InitiatedTestOrders", fields: [initiatedBy], references: [id])
-  result          test_results?
+  id                 String              @id @default(ulid())
+  prescriptionTestId String?             @unique // Link to prescription_tests if ordered from prescription
+  prescriptionId     String? // Direct link to prescription
+  appointmentId      String
+  testTypeId         String
+  initiatedBy        String
+  status             TestStatus          @default(ORDERED)
+  priority           String              @default("normal")
+  createdAt          DateTime            @default(now())
+  updatedAt          DateTime            @updatedAt
+  billId             String?
+  prescriptionTest   prescription_tests? @relation(fields: [prescriptionTestId], references: [id])
+  prescription       prescriptions?      @relation(fields: [prescriptionId], references: [id])
+  appointment        appointments        @relation(fields: [appointmentId], references: [id])
+  testType           test_types          @relation(fields: [testTypeId], references: [id])
+  initiatedByUser    users               @relation("InitiatedTestOrders", fields: [initiatedBy], references: [id])
+  result             test_results?
 
+  @@index([prescriptionTestId])
+  @@index([prescriptionId])
   @@index([appointmentId])
   @@index([testTypeId, status])
   @@index([status, createdAt])

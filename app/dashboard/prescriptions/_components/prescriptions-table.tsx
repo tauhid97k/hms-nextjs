@@ -37,6 +37,7 @@ import { formatDate } from "@/lib/date-format";
 import { client } from "@/lib/orpc";
 import { createSafeClient } from "@orpc/client";
 import type { ColumnDef } from "@tanstack/react-table";
+import { CircleAlert } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { LuEllipsisVertical, LuEye, LuPencil, LuTrash2 } from "react-icons/lu";
@@ -164,6 +165,10 @@ export default function PrescriptionsTable({
 
   const columns: ColumnDef<PrescriptionWithDetails>[] = [
     {
+      accessorKey: "prescriptionId",
+      header: "Prescription ID",
+    },
+    {
       accessorKey: "appointment.patient.patientId",
       header: "Patient ID",
       cell: ({ row }) => (
@@ -208,6 +213,16 @@ export default function PrescriptionsTable({
           {row.original.tests.length} test(s)
         </span>
       ),
+    },
+    {
+      accessorKey: "needsHospitalization",
+      header: "Hospitalization",
+      cell: ({ row }) =>
+        row.original.needsHospitalization ? (
+          <Badge variant="warning">Yes</Badge>
+        ) : (
+          <Badge variant="secondary">No</Badge>
+        ),
     },
     {
       accessorKey: "createdAt",
@@ -312,6 +327,38 @@ export default function PrescriptionsTable({
 
           {viewPrescription && (
             <div className="space-y-6">
+              {/* Prescription ID Banner */}
+              {viewPrescription.prescriptionId && (
+                <div className="flex items-center justify-between rounded-lg border bg-muted/30 px-4 py-3">
+                  <div>
+                    <p className="text-sm text-muted-foreground">
+                      Prescription ID
+                    </p>
+                    <p>{viewPrescription.prescriptionId}</p>
+                  </div>
+                  <Badge variant="outline">
+                    {formatDate(viewPrescription.createdAt)}
+                  </Badge>
+                </div>
+              )}
+
+              {/* Hospitalization Alert */}
+              {viewPrescription.needsHospitalization && (
+                <div className="rounded-lg border border-emerald-700 bg-zinc-950 p-4">
+                  <div className="flex flex-col gap-2">
+                    <p className="flex items-center gap-2 font-medium text-emerald-500">
+                      <CircleAlert />
+                      <span>Hospitalization Recommended</span>
+                    </p>
+                    {viewPrescription.hospitalizationNotes && (
+                      <p className="text-muted-foreground">
+                        {viewPrescription.hospitalizationNotes}
+                      </p>
+                    )}
+                  </div>
+                </div>
+              )}
+
               {/* Header Info */}
               <div className="grid gap-4 rounded-lg border bg-muted/30 p-4 sm:grid-cols-2">
                 <div>

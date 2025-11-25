@@ -3,8 +3,45 @@ import prisma from "@/lib/prisma";
 import { paginationSchema } from "@/schema/paginationSchema";
 import { createPrescriptionSchema } from "@/schema/prescriptionSchema";
 import { object, string } from "yup";
-import { Prisma } from "../prisma/generated/client";
+import { Prisma, PrismaClient } from "../prisma/generated/client";
 import { os, protectedOS } from "./context";
+
+type TransactionClient = Omit<
+  PrismaClient,
+  "$connect" | "$disconnect" | "$on" | "$transaction" | "$use" | "$extends"
+>;
+
+/**
+ * Generate unique prescription ID with database-level locking
+ * Format: PRS{YY}-{NNNNNN} (e.g., PRS25-000001)
+ */
+async function generatePrescriptionId(tx: TransactionClient): Promise<string> {
+  const currentYear = new Date().getFullYear();
+  const yearSuffix = currentYear.toString().slice(-2);
+  const prefix = `PRS${yearSuffix}-`;
+
+  const lastPrescription = await tx.$queryRaw<
+    Array<{ prescriptionId: string }>
+  >`
+    SELECT "prescriptionId"
+    FROM prescriptions
+    WHERE "prescriptionId" LIKE ${prefix + "%"}
+    ORDER BY "prescriptionId" DESC
+    FOR UPDATE
+    LIMIT 1
+  `;
+
+  let nextSequential = 1;
+
+  if (lastPrescription.length > 0 && lastPrescription[0].prescriptionId) {
+    const lastSequential = parseInt(
+      lastPrescription[0].prescriptionId.split("-")[1],
+    );
+    nextSequential = lastSequential + 1;
+  }
+
+  return `${prefix}${nextSequential.toString().padStart(6, "0")}`;
+}
 
 // Create prescription
 export const createPrescription = protectedOS
@@ -40,13 +77,19 @@ export const createPrescription = protectedOS
 
     // Create prescription with items in a transaction
     const prescription = await prisma.$transaction(async (tx) => {
+      // Generate unique prescription ID
+      const prescriptionId = await generatePrescriptionId(tx);
+
       // Create prescription
       const newPrescription = await tx.prescriptions.create({
         data: {
+          prescriptionId,
           appointmentId: input.appointmentId,
           doctorId: input.doctorId,
           notes: input.notes,
           followUpDate: input.followUpDate,
+          needsHospitalization: input.needsHospitalization || false,
+          hospitalizationNotes: input.hospitalizationNotes,
           initiatedBy: context.user.id,
         },
       });
@@ -246,13 +289,23 @@ export const getAllPrescriptions = protectedOS
     // Build where clause
     const where: Prisma.prescriptionsWhereInput = {};
 
-    // Search filter (patient name or doctor name)
+    // Search filter (prescription ID, patient name, or doctor name)
     if (input.search) {
       where.OR = [
+        {
+          prescriptionId: { contains: input.search, mode: "insensitive" },
+        },
         {
           appointment: {
             patient: {
               name: { contains: input.search, mode: "insensitive" },
+            },
+          },
+        },
+        {
+          appointment: {
+            patient: {
+              patientId: { contains: input.search, mode: "insensitive" },
             },
           },
         },
@@ -373,7 +426,14 @@ export const updatePrescription = protectedOS
     }).concat(createPrescriptionSchema),
   )
   .handler(async ({ input, context }) => {
-    const { id, items, tests, ...prescriptionData } = input;
+    const {
+      id,
+      items,
+      tests,
+      needsHospitalization,
+      hospitalizationNotes,
+      ...prescriptionData
+    } = input;
 
     // Update prescription with items and tests in a transaction
     const prescription = await prisma.$transaction(async (tx) => {
@@ -382,6 +442,8 @@ export const updatePrescription = protectedOS
         where: { id },
         data: {
           ...prescriptionData,
+          needsHospitalization: needsHospitalization || false,
+          hospitalizationNotes,
           initiatedBy: context.user.id,
         },
       });
@@ -449,6 +511,53 @@ export const updatePrescription = protectedOS
         },
       });
     });
+
+    return prescription;
+  });
+
+// Search prescription by prescription ID (for receptionist to order tests)
+export const searchPrescriptionById = os
+  .route({
+    method: "GET",
+    path: "/prescriptions/search/:prescriptionId",
+    summary: "Search prescription by prescription ID",
+  })
+  .input(string().required())
+  .handler(async ({ input }) => {
+    const prescription = await prisma.prescriptions.findFirst({
+      where: {
+        prescriptionId: { equals: input, mode: "insensitive" },
+      },
+      include: {
+        items: {
+          include: {
+            medicine: true,
+            instruction: true,
+          },
+        },
+        tests: {
+          include: {
+            testType: true,
+            testOrder: true, // Include linked test order if exists
+          },
+        },
+        doctor: {
+          include: {
+            user: true,
+            department: true,
+          },
+        },
+        appointment: {
+          include: {
+            patient: true,
+          },
+        },
+      },
+    });
+
+    if (!prescription) {
+      throw new Error("Prescription not found");
+    }
 
     return prescription;
   });

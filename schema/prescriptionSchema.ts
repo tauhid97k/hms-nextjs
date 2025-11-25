@@ -22,6 +22,8 @@ export const createPrescriptionSchema = object({
   doctorId: string().required("Doctor is required"),
   notes: string().nullable().defined(),
   followUpDate: date().nullable().defined(),
+  needsHospitalization: boolean().defined().default(false),
+  hospitalizationNotes: string().nullable().defined().default(null),
   items: array(prescriptionItemSchema).defined().default([]),
   tests: array(prescriptionTestSchema).defined().default([]),
 });
@@ -30,6 +32,8 @@ export const createPrescriptionSchema = object({
 export const updatePrescriptionSchema = object({
   notes: string().nullable().defined(),
   followUpDate: date().nullable().defined(),
+  needsHospitalization: boolean().defined().default(false),
+  hospitalizationNotes: string().nullable().defined().default(null),
   items: array(prescriptionItemSchema).defined().default([]),
   tests: array(prescriptionTestSchema).defined().default([]),
 });

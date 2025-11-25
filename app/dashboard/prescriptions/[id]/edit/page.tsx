@@ -1,5 +1,5 @@
-import { notFound } from "next/navigation";
 import { client } from "@/lib/orpc";
+import { notFound } from "next/navigation";
 import { UpdatePrescriptionForm } from "../../_components/update-prescription-form";
 
 type EditPrescriptionPageProps = {
@@ -13,12 +13,11 @@ export default async function EditPrescriptionPage({
 
   const [prescription, medicines, instructions, testTypes] = await Promise.all([
     client.prescriptions.getOne(id),
-    client.medicines.getAll({ page: 1, limit: 1000 }),
-    client.medicineInstructions.getAll({ page: 1, limit: 1000 }),
+    client.medicines.getAll({ page: 1, limit: 100 }),
+    client.medicineInstructions.getAll({ page: 1, limit: 100 }),
     client.tests.getAll({
       page: 1,
-      limit: 1000,
-      labId: undefined,
+      limit: 100,
       isActive: "all",
       search: "",
     }),

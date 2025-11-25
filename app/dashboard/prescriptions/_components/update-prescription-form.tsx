@@ -82,6 +82,8 @@ export function UpdatePrescriptionForm({
       followUpDate: prescription.followUpDate
         ? new Date(prescription.followUpDate)
         : null,
+      needsHospitalization: prescription.needsHospitalization || false,
+      hospitalizationNotes: prescription.hospitalizationNotes || null,
       items: prescription.items.map((item) => ({
         medicineId: item.medicineId,
         instructionId: item.instructionId,
@@ -530,6 +532,60 @@ export function UpdatePrescriptionForm({
             </Field>
           )}
         />
+
+        {/* Hospitalization Recommendation */}
+        <div className="rounded-lg border border-border bg-muted/30 p-4">
+          <Controller
+            name="needsHospitalization"
+            control={form.control}
+            render={({ field }) => (
+              <div className="flex items-start gap-3">
+                <Checkbox
+                  id="needsHospitalization"
+                  checked={field.value}
+                  onCheckedChange={(checked) => {
+                    field.onChange(!!checked);
+                    if (!checked) {
+                      form.setValue("hospitalizationNotes", null);
+                    }
+                  }}
+                  className="mt-0.5"
+                />
+                <div className="flex flex-1 flex-col gap-1">
+                  <label
+                    htmlFor="needsHospitalization"
+                    className="cursor-pointer text-sm font-medium"
+                  >
+                    Patient Needs Hospitalization
+                  </label>
+                  <p className="text-xs text-muted-foreground">
+                    Check this if the patient requires admission for further
+                    treatment
+                  </p>
+                </div>
+              </div>
+            )}
+          />
+
+          {form.watch("needsHospitalization") && (
+            <Controller
+              name="hospitalizationNotes"
+              control={form.control}
+              render={({ field, fieldState }) => (
+                <Field data-invalid={fieldState.invalid} className="mt-3">
+                  <FieldLabel>Hospitalization Notes</FieldLabel>
+                  <Textarea
+                    {...field}
+                    value={field.value || ""}
+                    placeholder="Reason for hospitalization, recommended ward, urgency level..."
+                    rows={3}
+                  />
+                  <FieldError errors={[fieldState.error]} />
+                </Field>
+              )}
+            />
+          )}
+        </div>
 
         {/* Follow-up Date */}
         <Controller

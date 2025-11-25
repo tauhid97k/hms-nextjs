@@ -271,6 +271,13 @@ export type PrescriptionItem = {
   instruction?: MedicineInstruction | null;
 };
 
+// Prescription Test Status
+export type PrescriptionTestStatus =
+  | "PENDING"
+  | "ORDERED"
+  | "DECLINED"
+  | "CANCELLED";
+
 // Prescription Test
 export type PrescriptionTest = {
   id: string;
@@ -278,6 +285,7 @@ export type PrescriptionTest = {
   testTypeId: string;
   notes: string | null;
   isOptional: boolean;
+  status: string; // PENDING, ORDERED, DECLINED, CANCELLED
   createdAt: string | Date;
   testType?: TestType;
 };
@@ -285,10 +293,13 @@ export type PrescriptionTest = {
 // Prescription
 export type Prescription = {
   id: string;
+  prescriptionId: string | null;
   appointmentId: string;
   doctorId: string;
   notes: string | null;
   followUpDate: string | Date | null;
+  needsHospitalization: boolean;
+  hospitalizationNotes: string | null;
   createdAt: string | Date;
   items?: PrescriptionItem[];
   tests?: PrescriptionTest[];

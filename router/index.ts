@@ -59,6 +59,7 @@ import {
   getPrescriptionByAppointment,
   getPrescriptionById,
   getPrescriptionsByPatient,
+  searchPrescriptionById,
   updatePrescription,
 } from "./prescriptions";
 import {
@@ -159,6 +160,7 @@ export const router = {
     delete: deletePrescription,
     getByAppointment: getPrescriptionByAppointment,
     getByPatient: getPrescriptionsByPatient,
+    searchById: searchPrescriptionById,
   },
   tests: {
     getAll: getTests,
