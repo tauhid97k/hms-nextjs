@@ -515,19 +515,98 @@ export const updatePrescription = protectedOS
     return prescription;
   });
 
-// Search prescription by prescription ID (for receptionist to order tests)
-export const searchPrescriptionById = os
+// Search prescriptions for async select (debounced search)
+export const searchPrescriptionsForSelect = os
   .route({
     method: "GET",
-    path: "/prescriptions/search/:prescriptionId",
-    summary: "Search prescription by prescription ID",
+    path: "/prescriptions/search-for-select",
+    summary: "Search prescriptions for async select dropdown",
+  })
+  .input(
+    object({
+      search: string().default(""),
+      limit: string().default("100"),
+    }),
+  )
+  .handler(async ({ input }) => {
+    const limit = Math.min(parseInt(input.limit), 100);
+
+    // Only search if there's a search term
+    if (!input.search.trim()) {
+      return [];
+    }
+
+    const where: Prisma.prescriptionsWhereInput = {
+      OR: [
+        { prescriptionId: { contains: input.search, mode: "insensitive" } },
+        {
+          appointment: {
+            patient: { name: { contains: input.search, mode: "insensitive" } },
+          },
+        },
+        {
+          appointment: {
+            patient: {
+              patientId: { contains: input.search, mode: "insensitive" },
+            },
+          },
+        },
+        {
+          doctor: {
+            user: { name: { contains: input.search, mode: "insensitive" } },
+          },
+        },
+      ],
+    };
+
+    const prescriptions = await prisma.prescriptions.findMany({
+      where,
+      include: {
+        doctor: {
+          include: {
+            user: { select: { name: true } },
+            department: { select: { name: true } },
+          },
+        },
+        appointment: {
+          include: {
+            patient: {
+              select: { id: true, patientId: true, name: true, phone: true },
+            },
+          },
+        },
+        tests: {
+          where: { status: "PENDING" },
+          select: { id: true },
+        },
+      },
+      orderBy: { createdAt: "desc" },
+      take: limit,
+    });
+
+    // Transform for select options
+    return prescriptions.map((p) => ({
+      id: p.id,
+      prescriptionId: p.prescriptionId,
+      patientId: p.appointment.patient.patientId,
+      patientName: p.appointment.patient.name,
+      patientPhone: p.appointment.patient.phone,
+      date: p.createdAt,
+      pendingTestsCount: p.tests.length,
+    }));
+  });
+
+// Get prescription by ID (UUID) for test order creation
+export const getPrescriptionForTestOrder = os
+  .route({
+    method: "GET",
+    path: "/prescriptions/for-test-order/:id",
+    summary: "Get prescription by ID for test order creation",
   })
   .input(string().required())
   .handler(async ({ input }) => {
     const prescription = await prisma.prescriptions.findFirst({
-      where: {
-        prescriptionId: { equals: input, mode: "insensitive" },
-      },
+      where: { id: input },
       include: {
         items: {
           include: {

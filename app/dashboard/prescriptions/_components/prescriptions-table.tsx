@@ -60,6 +60,7 @@ type PrescriptionWithDetails = Prescription & {
     testType: { id: string; name: string; price: number };
     notes: string | null;
     isOptional: boolean;
+    status: string;
   }>;
   doctor: {
     id: string;
@@ -464,6 +465,18 @@ export default function PrescriptionsTable({
                                   Optional
                                 </Badge>
                               )}
+                              <Badge
+                                variant={
+                                  test.status === "PENDING"
+                                    ? "secondary"
+                                    : test.status === "ORDERED"
+                                      ? "success"
+                                      : "destructive"
+                                }
+                                className="text-xs"
+                              >
+                                {test.status}
+                              </Badge>
                             </div>
                             <p className="text-sm text-muted-foreground">
                               Price: ৳{test.testType?.price || 0}

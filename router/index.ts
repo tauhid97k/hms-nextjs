@@ -58,8 +58,9 @@ import {
   getAllPrescriptions,
   getPrescriptionByAppointment,
   getPrescriptionById,
+  getPrescriptionForTestOrder,
   getPrescriptionsByPatient,
-  searchPrescriptionById,
+  searchPrescriptionsForSelect,
   updatePrescription,
 } from "./prescriptions";
 import {
@@ -70,6 +71,11 @@ import {
   toggleSpecializationStatus,
   updateSpecialization,
 } from "./specializations";
+import {
+  createTestOrdersFromPrescription,
+  getTestOrders,
+  getTestOrdersByPrescription,
+} from "./testOrders";
 import {
   createTest,
   deleteTest,
@@ -160,7 +166,8 @@ export const router = {
     delete: deletePrescription,
     getByAppointment: getPrescriptionByAppointment,
     getByPatient: getPrescriptionsByPatient,
-    searchById: searchPrescriptionById,
+    forTestOrder: getPrescriptionForTestOrder,
+    searchForSelect: searchPrescriptionsForSelect,
   },
   tests: {
     getAll: getTests,
@@ -176,5 +183,10 @@ export const router = {
     create: createLab,
     update: updateLab,
     delete: deleteLab,
+  },
+  testOrders: {
+    getAll: getTestOrders,
+    getByPrescription: getTestOrdersByPrescription,
+    createFromPrescription: createTestOrdersFromPrescription,
   },
 };

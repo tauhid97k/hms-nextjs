@@ -1,7 +1,7 @@
 # 📋 PLAN 2: Test Orders from Prescription
 
 **Last Updated:** November 25, 2025  
-**Status:** 🚧 In Progress
+**Status:** ✅ Completed
 
 ---
 
@@ -163,12 +163,12 @@ model test_orders {
 
 ### Phase 1: Schema & ID Generation
 
-- [ ] **1.1** Add `prescriptionId` field to prescriptions table
-- [ ] **1.2** Add `needsHospitalization` and `hospitalizationNotes` fields
-- [ ] **1.3** Add `status` field to prescription_tests table
-- [ ] **1.4** Add `prescriptionTestId` and `prescriptionId` to test_orders
-- [ ] **1.5** Create migration
-- [ ] **1.6** Implement `generatePrescriptionId()` function
+- [x] **1.1** Add `prescriptionId` field to prescriptions table
+- [x] **1.2** Add `needsHospitalization` and `hospitalizationNotes` fields
+- [x] **1.3** Add `status` field to prescription_tests table
+- [x] **1.4** Add `prescriptionTestId` and `prescriptionId` to test_orders
+- [x] **1.5** Create migration
+- [x] **1.6** Implement `generatePrescriptionId()` function
 
 **Prescription ID Format:** `PRS{YY}-{NNNNNN}`
 
@@ -204,10 +204,10 @@ async function generatePrescriptionId(): Promise<string> {
 
 ### Phase 2: Router Updates
 
-- [ ] **2.1** Update `createPrescription` to generate prescription ID
-- [ ] **2.2** Update `createPrescription` to accept hospitalization fields
-- [ ] **2.3** Add `getPrescriptionByPrescriptionId` endpoint (search by PRS ID)
-- [ ] **2.4** Create `createTestOrdersFromPrescription` endpoint
+- [x] **2.1** Update `createPrescription` to generate prescription ID
+- [x] **2.2** Update `createPrescription` to accept hospitalization fields
+- [x] **2.3** Add `searchPrescriptionById` endpoint (search by PRS ID)
+- [x] **2.4** Create `createTestOrdersFromPrescription` endpoint
 
 **New Endpoint: Create Test Orders from Prescription**
 
@@ -231,17 +231,17 @@ createTestOrdersFromPrescription({
 
 ### Phase 3: UI Updates
 
-- [ ] **3.1** Update Prescription Form
+- [x] **3.1** Update Prescription Form
   - Add "Needs Hospitalization" checkbox
   - Add "Hospitalization Notes" textarea (shown when checkbox is checked)
   - Display generated Prescription ID after save
 
-- [ ] **3.2** Update Prescription Details Modal
+- [x] **3.2** Update Prescription Details Modal
   - Show Prescription ID prominently at top
   - Show hospitalization section with highlighted design (if applicable)
   - Show test status badges (PENDING, ORDERED, DECLINED)
 
-- [ ] **3.3** Create "Order Tests from Prescription" Page/Modal
+- [x] **3.3** Create "Order Tests from Prescription" Page (`/dashboard/test-orders`)
   - Search by Prescription ID input
   - Display prescription details (patient, doctor, date)
   - Show recommended tests with checkboxes

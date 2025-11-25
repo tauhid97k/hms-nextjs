@@ -21,35 +21,56 @@ export interface AdvancedSelectOption {
   value: string;
   label: string;
   description?: string;
+  customRender?: React.ReactNode;
 }
 
 interface AdvancedSelectProps {
   options: AdvancedSelectOption[];
   value?: string;
   onChange?: (value: string) => void;
+  onInputChange?: (value: string) => void;
   placeholder?: string;
   className?: string;
   disabled?: boolean;
   emptyMessage?: string;
+  isLoading?: boolean;
+  isClearable?: boolean;
+  filterOption?: (option: AdvancedSelectOption, inputValue: string) => boolean;
 }
 
 export function AdvancedSelect({
   options,
   value,
   onChange,
+  onInputChange,
   placeholder = "Select option",
   className,
   disabled = false,
   emptyMessage = "No options found.",
+  isLoading = false,
+  isClearable = false,
+  filterOption,
 }: AdvancedSelectProps) {
   const [open, setOpen] = React.useState(false);
+  const [inputValue, setInputValue] = React.useState("");
 
   const selectedOption = options.find((option) => option.value === value);
 
   const handleSelect = (selectedValue: string) => {
     onChange?.(selectedValue === value ? "" : selectedValue);
     setOpen(false);
+    setInputValue("");
   };
+
+  const handleInputChange = (newValue: string) => {
+    setInputValue(newValue);
+    onInputChange?.(newValue);
+  };
+
+  // Filter options based on filterOption prop or default behavior
+  const filteredOptions = filterOption
+    ? options.filter((option) => filterOption(option, inputValue))
+    : options;
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
@@ -77,32 +98,49 @@ export function AdvancedSelect({
         className="w-[var(--radix-popover-trigger-width)] p-0"
         align="start"
       >
-        <Command>
-          <CommandInput placeholder="Search..." />
+        <Command shouldFilter={!filterOption}>
+          <CommandInput
+            placeholder="Search..."
+            value={inputValue}
+            onValueChange={handleInputChange}
+          />
           <CommandList>
-            <CommandEmpty>{emptyMessage}</CommandEmpty>
-            <CommandGroup>
-              {options.map((option) => {
-                const isSelected = value === option.value;
-                return (
-                  <CommandItem
-                    key={option.value}
-                    onSelect={() => handleSelect(option.value)}
-                    className="flex cursor-pointer items-center justify-between"
-                  >
-                    <div className="flex flex-col">
-                      <span>{option.label}</span>
-                      {option.description && (
-                        <span className="text-xs text-muted-foreground">
-                          {option.description}
-                        </span>
-                      )}
-                    </div>
-                    {isSelected && <LuCheck className="size-4" />}
-                  </CommandItem>
-                );
-              })}
-            </CommandGroup>
+            {isLoading ? (
+              <div className="flex items-center justify-center py-6">
+                <div className="size-5 animate-spin rounded-full border-2 border-primary border-t-transparent" />
+              </div>
+            ) : (
+              <>
+                <CommandEmpty>{emptyMessage}</CommandEmpty>
+                <CommandGroup>
+                  {filteredOptions.map((option) => {
+                    const isSelected = value === option.value;
+                    return (
+                      <CommandItem
+                        key={option.value}
+                        value={option.value}
+                        onSelect={() => handleSelect(option.value)}
+                        className="flex cursor-pointer items-center justify-between"
+                      >
+                        {option.customRender ? (
+                          <div className="flex-1">{option.customRender}</div>
+                        ) : (
+                          <div className="flex flex-col">
+                            <span>{option.label}</span>
+                            {option.description && (
+                              <span className="text-xs text-muted-foreground">
+                                {option.description}
+                              </span>
+                            )}
+                          </div>
+                        )}
+                        {isSelected && <LuCheck className="size-4" />}
+                      </CommandItem>
+                    );
+                  })}
+                </CommandGroup>
+              </>
+            )}
           </CommandList>
         </Command>
       </PopoverContent>
