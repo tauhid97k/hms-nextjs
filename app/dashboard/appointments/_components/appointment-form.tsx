@@ -5,7 +5,7 @@ import {
   AdvancedSelectOption,
 } from "@/components/ui/advanced-select";
 import { Button } from "@/components/ui/button";
-import { Field, FieldError, FieldLabel } from "@/components/ui/field";
+import { Field, FieldError, FieldLabel, FieldSet } from "@/components/ui/field";
 import {
   Select,
   SelectContent,
@@ -99,7 +99,7 @@ export function AppointmentForm({
       onSubmit={form.handleSubmit((data) => handleSubmit(data, false))}
       className="space-y-6"
     >
-      <fieldset disabled={isLoading} className="space-y-6">
+      <FieldSet disabled={isLoading}>
         {/* Patient Selection */}
         <Controller
           name="patientId"
@@ -184,30 +184,29 @@ export function AppointmentForm({
             </Field>
           )}
         />
-      </fieldset>
-
-      <div className="flex items-center justify-end gap-4">
-        <Button
-          type="button"
-          variant="outline"
-          onClick={onCancel}
-          disabled={isLoading}
-        >
-          Cancel
-        </Button>
-        <Button
-          type="button"
-          variant="outline"
-          onClick={form.handleSubmit((data) => handleSubmit(data, true))}
-          disabled={isLoading}
-        >
-          <LuPrinter />
-          Register & Print
-        </Button>
-        <Button type="submit" isLoading={isLoading}>
-          Register Appointment
-        </Button>
-      </div>
+        <div className="flex items-center justify-end gap-4">
+          <Button
+            type="button"
+            variant="outline"
+            onClick={onCancel}
+            disabled={isLoading}
+          >
+            Cancel
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={form.handleSubmit((data) => handleSubmit(data, true))}
+            disabled={isLoading}
+          >
+            <LuPrinter />
+            Register & Print
+          </Button>
+          <Button type="submit" isLoading={isLoading}>
+            Register Appointment
+          </Button>
+        </div>
+      </FieldSet>
     </form>
   );
 }

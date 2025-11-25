@@ -1,10 +1,10 @@
 # 📋 Development Rules & Best Practices
 
-**Last Updated:** November 20, 2025
+**Last Updated:** November 25, 2025
 
 ---
 
-## 🎯 Core Development Rules (1-6)
+## 🎯 Core Development Rules
 
 These rules must be followed for all code changes to maintain consistency and quality.
 
@@ -262,6 +262,309 @@ export default async function Page() {
 
 ---
 
+## 🎨 UI/UX Rules
+
+These rules ensure consistent user interface patterns across the application.
+
+---
+
+### ✅ **Rule #7: Button Loading State**
+
+**Problem:** Buttons don't show loading state during async operations
+
+**Rule:**
+
+- ✅ Use `isLoading` prop on Button component during async operations
+- ✅ Disable button while loading
+- ✅ Show spinner or loading text
+
+**Implementation:**
+
+```typescript
+// ✅ CORRECT: Button with loading state
+const [isLoading, setIsLoading] = useState(false);
+
+const handleSubmit = async () => {
+  setIsLoading(true);
+  try {
+    await safeClient.action();
+  } finally {
+    setIsLoading(false);
+  }
+};
+
+<Button isLoading={isLoading} onClick={handleSubmit}>
+  Submit
+</Button>
+
+// ❌ WRONG: No loading feedback
+<Button onClick={handleSubmit}>Submit</Button>
+```
+
+---
+
+### ✅ **Rule #8: Dropdown Menu Icons**
+
+**Problem:** Dropdown menu items missing icons, inconsistent styling
+
+**Rule:**
+
+- ✅ Every dropdown menu item should have an icon
+- ✅ Use Lucide icons consistently
+- ✅ Icon size should be `h-4 w-4`
+- ✅ Use `DropdownMenuLabel` for section headers
+
+**Implementation:**
+
+```typescript
+// ✅ CORRECT: Dropdown with icons
+<DropdownMenu>
+  <DropdownMenuTrigger asChild>
+    <Button variant="ghost" size="icon">
+      <MoreHorizontal className="h-4 w-4" />
+    </Button>
+  </DropdownMenuTrigger>
+  <DropdownMenuContent align="end">
+    <DropdownMenuLabel>Actions</DropdownMenuLabel>
+    <DropdownMenuSeparator />
+    <DropdownMenuItem onClick={handleView}>
+      <Eye className="mr-2 h-4 w-4" />
+      View Details
+    </DropdownMenuItem>
+    <DropdownMenuItem onClick={handleEdit}>
+      <Pencil className="mr-2 h-4 w-4" />
+      Edit
+    </DropdownMenuItem>
+    <DropdownMenuItem onClick={handleDelete} className="text-destructive">
+      <Trash2 className="mr-2 h-4 w-4" />
+      Delete
+    </DropdownMenuItem>
+  </DropdownMenuContent>
+</DropdownMenu>
+
+// ❌ WRONG: No icons, no label
+<DropdownMenuItem>View</DropdownMenuItem>
+<DropdownMenuItem>Edit</DropdownMenuItem>
+```
+
+---
+
+### ✅ **Rule #9: Form Field Labels**
+
+**Problem:** Inconsistent form field labeling
+
+**Rule:**
+
+- ✅ Use `FieldLabel` component for all form labels
+- ✅ Mark required fields with asterisk
+- ✅ Use consistent spacing
+
+**Implementation:**
+
+```typescript
+// ✅ CORRECT: Using FieldLabel
+<FieldLabel required>Patient Name</FieldLabel>
+<Input {...register("name")} />
+
+// ❌ WRONG: Plain label or no label
+<label>Patient Name</label>
+<Input {...register("name")} />
+```
+
+---
+
+### ✅ **Rule #10: Checkbox with Conditional Fields**
+
+**Problem:** Conditional fields not properly shown/hidden
+
+**Rule:**
+
+- ✅ Use controlled checkbox with `watch()` from react-hook-form
+- ✅ Conditionally render dependent fields
+- ✅ Clear dependent field values when checkbox is unchecked
+
+**Implementation:**
+
+```typescript
+// ✅ CORRECT: Checkbox with conditional textarea
+const needsHospitalization = watch("needsHospitalization");
+
+<div className="flex items-center space-x-2">
+  <Checkbox
+    id="needsHospitalization"
+    checked={needsHospitalization}
+    onCheckedChange={(checked) => {
+      setValue("needsHospitalization", !!checked);
+      if (!checked) {
+        setValue("hospitalizationNotes", ""); // Clear when unchecked
+      }
+    }}
+  />
+  <label htmlFor="needsHospitalization">Needs Hospitalization</label>
+</div>
+
+{needsHospitalization && (
+  <div>
+    <FieldLabel>Hospitalization Notes</FieldLabel>
+    <Textarea {...register("hospitalizationNotes")} />
+  </div>
+)}
+```
+
+---
+
+### ✅ **Rule #11: Status Badges**
+
+**Problem:** Inconsistent status display across the app
+
+**Rule:**
+
+- ✅ Use Badge component for status display
+- ✅ Use consistent color coding:
+  - `default` (gray) - PENDING, WAITING
+  - `success` (green) - COMPLETED, PAID, ORDERED
+  - `warning` (yellow) - PARTIAL, IN_PROGRESS
+  - `destructive` (red) - CANCELLED, DECLINED
+
+**Implementation:**
+
+```typescript
+// ✅ CORRECT: Status badge with consistent colors
+const getStatusVariant = (status: string) => {
+  switch (status) {
+    case "COMPLETED":
+    case "PAID":
+    case "ORDERED":
+      return "success";
+    case "PARTIAL":
+    case "IN_PROGRESS":
+    case "IN_CONSULTATION":
+      return "warning";
+    case "CANCELLED":
+    case "DECLINED":
+      return "destructive";
+    default:
+      return "default";
+  }
+};
+
+<Badge variant={getStatusVariant(status)}>{status}</Badge>
+```
+
+---
+
+### ✅ **Rule #12: Event Handler Typing**
+
+**Problem:** Using `as any` for event handlers
+
+**Rule:**
+
+- ✅ Use proper event types from React
+- ✅ Use union types when handler accepts multiple event types
+- ✅ Never use `as any` for events
+
+**Implementation:**
+
+```typescript
+// ✅ CORRECT: Proper event typing
+const handleRemove = (
+  e: React.MouseEvent | React.KeyboardEvent
+) => {
+  e.preventDefault();
+  e.stopPropagation();
+  // ... logic
+};
+
+// For onClick
+<button onClick={(e) => handleRemove(e)}>Remove</button>
+
+// For onKeyDown (accessibility)
+<span
+  role="button"
+  tabIndex={0}
+  onClick={(e) => handleRemove(e)}
+  onKeyDown={(e) => {
+    if (e.key === "Enter" || e.key === " ") {
+      handleRemove(e);
+    }
+  }}
+>
+  Remove
+</span>
+
+// ❌ WRONG: Using 'as any'
+onKeyDown={(e) => handleRemove(e as any)}
+```
+
+---
+
+### ✅ **Rule #13: Form FieldSet Pattern**
+
+**Problem:** Form fields not properly disabled during submission
+
+**Rule:**
+
+- ✅ Wrap all form fields inside `<FieldSet>` component from `@/components/ui/field`
+- ✅ Use `disabled={isSubmitting}` on FieldSet to disable all fields during submission
+- ✅ Get `isSubmitting` from `useForm()` formState
+- ✅ This automatically disables all inputs, selects, buttons inside
+- ✅ `FieldSet` already has `gap-6` built-in, no need for `space-y-*` classes
+
+**Implementation:**
+
+```typescript
+// ✅ CORRECT: Form with FieldSet component
+import { FieldSet, FieldLabel } from "@/components/ui/field";
+
+const {
+  register,
+  handleSubmit,
+  formState: { isSubmitting, errors },
+} = useForm();
+
+<form onSubmit={handleSubmit(onSubmit)}>
+  <FieldSet disabled={isSubmitting}>
+    <div>
+      <FieldLabel required>Name</FieldLabel>
+      <Input {...register("name")} />
+    </div>
+
+    <div>
+      <FieldLabel required>Email</FieldLabel>
+      <Input {...register("email")} />
+    </div>
+
+    <Button type="submit" isLoading={isSubmitting}>
+      Submit
+    </Button>
+  </FieldSet>
+</form>
+
+// ❌ WRONG: Using raw fieldset or no fieldset
+<form onSubmit={handleSubmit(onSubmit)}>
+  <fieldset className="space-y-4">  {/* Don't use raw fieldset */}
+    ...
+  </fieldset>
+</form>
+
+// ❌ WRONG: Manual disabling on each field
+<form onSubmit={handleSubmit(onSubmit)}>
+  <Input disabled={isSubmitting} {...register("name")} />
+  <Input disabled={isSubmitting} {...register("email")} />
+  <Button disabled={isSubmitting}>Submit</Button>
+</form>
+```
+
+**Benefits:**
+
+- Single point of control for disabling
+- Prevents accidental form edits during submission
+- Cleaner code (no need to add `disabled` to each field)
+- Consistent spacing with built-in `gap-6`
+- Native HTML behavior, works with all form elements
+
+---
+
 ## 🎯 Additional Best Practices
 
 ### **Audit Trail Pattern**
@@ -358,20 +661,32 @@ export const action = protectedOS
 
 Before submitting code, verify:
 
-- [ ] ✅ Types centralized in `lib/dataTypes.ts`
-- [ ] ✅ Validation on frontend and backend
-- [ ] ✅ Using `safeClient` in client components
-- [ ] ✅ Modal pattern follows rules
-- [ ] ✅ Pagination pattern consistent
-- [ ] ✅ Error handling consistent
-- [ ] ✅ Audit trail uses `initiatedBy`
-- [ ] ✅ Context middleware for protected routes
-- [ ] ✅ No TypeScript errors
-- [ ] ✅ Code follows existing patterns
+### Backend
+
+- [ ] Types centralized in `lib/dataTypes.ts`
+- [ ] Validation on frontend and backend
+- [ ] Pagination pattern consistent
+- [ ] Error handling consistent
+- [ ] Audit trail uses `initiatedBy`
+- [ ] Context middleware for protected routes
+- [ ] No TypeScript errors
+
+### Frontend
+
+- [ ] Using `safeClient` in client components
+- [ ] Modal pattern follows rules (always render)
+- [ ] Button loading states implemented
+- [ ] Dropdown menus have icons
+- [ ] Form labels use `FieldLabel` component
+- [ ] Forms use `FieldSet` with `disabled={isSubmitting}`
+- [ ] Status badges use consistent colors
+- [ ] No `as any` casts in event handlers
 
 ---
 
 ## 🚀 Quick Reference
+
+### API Patterns
 
 | Scenario         | Pattern            | Example                        |
 | ---------------- | ------------------ | ------------------------------ |
@@ -379,10 +694,26 @@ Before submitting code, verify:
 | Single resource  | `T`                | `getPatient(id)`               |
 | Client component | `safeClient`       | `safeClient.patients.create()` |
 | Server component | `client`           | `client.patients.getAll()`     |
-| Modal            | Always render      | `<Dialog open={open}>`         |
-| Validation       | Frontend + Backend | `yup` schemas                  |
-| Audit            | `initiatedBy`      | From `context.user.id`         |
-| Types            | Centralized        | `lib/dataTypes.ts`             |
+
+### UI Patterns
+
+| Scenario       | Pattern           | Example                                  |
+| -------------- | ----------------- | ---------------------------------------- |
+| Modal          | Always render     | `<Dialog open={open}>`                   |
+| Button loading | `isLoading` prop  | `<Button isLoading={loading}>`           |
+| Dropdown icons | Lucide `h-4 w-4`  | `<Eye className="mr-2 h-4 w-4" />`       |
+| Form labels    | `FieldLabel`      | `<FieldLabel required>Name</FieldLabel>` |
+| Form FieldSet  | `FieldSet`        | `<FieldSet disabled={isSubmitting}>`     |
+| Status display | `Badge` component | `<Badge variant="success">`              |
+
+### Data Patterns
+
+| Scenario      | Pattern            | Example                        |
+| ------------- | ------------------ | ------------------------------ |
+| Validation    | Frontend + Backend | `yup` schemas                  |
+| Audit         | `initiatedBy`      | From `context.user.id`         |
+| Types         | Centralized        | `lib/dataTypes.ts`             |
+| ID Generation | Database locking   | `PID25-000001`, `PRS25-000001` |
 
 ---
 

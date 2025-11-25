@@ -1,7 +1,7 @@
 # 🏥 Hospital Management System - Project Overview
 
-**Last Updated:** November 20, 2025  
-**Status:** ✅ Production Ready
+**Last Updated:** November 25, 2025  
+**Status:** ✅ Production Ready (OPD Module)
 
 ---
 
@@ -124,7 +124,10 @@ User → UI Component → oRPC Client → Router → Prisma → PostgreSQL
 ### **4. Prescription Management**
 
 - ✅ Digital prescription creation
+- ✅ Unique Prescription ID generation (`PRS{YY}-{NNNNNN}`)
 - ✅ Medicine selection with instructions
+- ✅ Test recommendations with optional flag
+- ✅ Hospitalization recommendation flag
 - ✅ Prescription history per patient
 - ✅ One prescription per appointment rule
 
@@ -139,9 +142,11 @@ User → UI Component → oRPC Client → Router → Prisma → PostgreSQL
 
 ### **6. Test Management**
 
-- ✅ Test order creation
-- ✅ Test result entry
-- ✅ Test status tracking
+- ✅ Test catalog with pricing
+- ✅ Test order creation from prescription
+- ✅ Test order status tracking (PENDING → ORDERED → DECLINED)
+- ✅ Test result entry with templates
+- ✅ Test status tracking (ORDERED → IN_PROGRESS → COMPLETED → REVIEWED → RELEASED)
 - ✅ Lab-wise test organization
 
 ### **7. Medicine Inventory**
@@ -179,11 +184,11 @@ User → UI Component → oRPC Client → Router → Prisma → PostgreSQL
 
 #### **Patient Care:**
 
-- `patients` - Patient records
-- `appointments` - Appointment bookings
-- `appointment_events` - Appointment history
-- `prescriptions` - Digital prescriptions
-- `prescription_medicines` - Prescribed medicines
+- `patients` - Patient records (with unique `patientId`: PID25-000001)
+- `appointments` - Appointment bookings with queue management
+- `prescriptions` - Digital prescriptions (with unique `prescriptionId`: PRS25-000001)
+- `prescription_items` - Prescribed medicines with instructions
+- `prescription_tests` - Recommended tests with status tracking
 
 #### **Billing:**
 
@@ -194,10 +199,11 @@ User → UI Component → oRPC Client → Router → Prisma → PostgreSQL
 
 #### **Tests:**
 
-- `tests` - Test catalog
-- `test_orders` - Test orders
-- `test_results` - Test results
 - `labs` - Laboratory information
+- `test_types` - Test catalog with pricing
+- `test_templates` - Result entry templates
+- `test_orders` - Test orders (linked to prescriptions)
+- `test_results` - Test results with review workflow
 
 #### **Inventory:**
 
@@ -479,17 +485,18 @@ hms-system/
 
 ### **🚧 In Progress:**
 
-- Print invoice functionality
-- Payment receipt generation
-- Advanced reporting
-- Analytics dashboard
+- Test orders from prescription (see `PLAN_2_TEST_ORDERS.md`)
+- Prescription ID generation
+- Hospitalization recommendations
 
 ### **📋 Planned:**
 
+- Print invoice functionality
+- Payment receipt generation
+- Advanced reporting & analytics
+- IPD (Inpatient Department) module
 - Mobile app
-- SMS notifications
-- Email notifications
-- Backup & restore
+- Notification system (SMS/Email)
 - Multi-language support
 
 ---
@@ -497,8 +504,9 @@ hms-system/
 ## 📚 Additional Resources
 
 - **Development Rules:** See `docs/RULES.md`
-- **Implementation Plans:** See `docs/PLANS.md`
-- **API Documentation:** Generated from oRPC routers
+- **Completed Features:** See `docs/PLAN_1_COMPLETED.md`
+- **Current Implementation:** See `docs/PLAN_2_TEST_ORDERS.md`
+- **Future Plans:** See `docs/PLAN_3_FUTURE.md`
 - **Database Schema:** See `prisma/schema.prisma`
 
 ---

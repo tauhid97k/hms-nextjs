@@ -10,7 +10,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Field, FieldError, FieldLabel } from "@/components/ui/field";
+import { Field, FieldError, FieldLabel, FieldSet } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { client } from "@/lib/orpc";
@@ -77,7 +77,7 @@ export function CreateSpecializationDialog({
         </DialogHeader>
 
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-          <fieldset disabled={isLoading} className="space-y-4">
+          <FieldSet disabled={isLoading}>
             <Controller
               name="name"
               control={form.control}
@@ -148,21 +148,20 @@ export function CreateSpecializationDialog({
                 </Field>
               )}
             />
-          </fieldset>
-
-          <DialogFooter>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => onOpenChange(false)}
-              disabled={isLoading}
-            >
-              Cancel
-            </Button>
-            <Button type="submit" isLoading={isLoading}>
-              Create Specialization
-            </Button>
-          </DialogFooter>
+            <DialogFooter>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => onOpenChange(false)}
+                disabled={isLoading}
+              >
+                Cancel
+              </Button>
+              <Button type="submit" isLoading={isLoading}>
+                Create Specialization
+              </Button>
+            </DialogFooter>
+          </FieldSet>
         </form>
       </DialogContent>
     </Dialog>

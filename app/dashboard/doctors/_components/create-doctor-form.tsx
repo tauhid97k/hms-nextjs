@@ -6,7 +6,7 @@ import {
 } from "@/components/ui/advanced-select";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Field, FieldError, FieldLabel } from "@/components/ui/field";
+import { Field, FieldError, FieldLabel, FieldSet } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { MultiSelect, Option } from "@/components/ui/multi-select";
 import { Textarea } from "@/components/ui/textarea";
@@ -85,7 +85,7 @@ export function CreateDoctorForm({
 
   return (
     <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-6">
-      <fieldset disabled={isSubmitting} className="space-y-6">
+      <FieldSet disabled={isSubmitting}>
         {/* User Fields Section */}
         <div className="space-y-4">
           <h3 className="text-lg font-medium">Basic Information</h3>
@@ -329,7 +329,7 @@ export function CreateDoctorForm({
             Create Doctor
           </Button>
         </div>
-      </fieldset>
+      </FieldSet>
     </form>
   );
 }

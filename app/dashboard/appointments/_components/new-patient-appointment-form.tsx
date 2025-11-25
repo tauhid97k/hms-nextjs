@@ -3,7 +3,7 @@
 import type { AdvancedSelectOption } from "@/components/ui/advanced-select";
 import { AdvancedSelect } from "@/components/ui/advanced-select";
 import { Button } from "@/components/ui/button";
-import { Field, FieldError, FieldLabel } from "@/components/ui/field";
+import { Field, FieldError, FieldLabel, FieldSet } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import {
   Select,
@@ -79,7 +79,7 @@ export function NewPatientAppointmentForm({
 
   return (
     <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-6">
-      <fieldset disabled={isLoading} className="space-y-6">
+      <FieldSet disabled={isLoading}>
         {/* New Patient Section */}
         <div className="grid gap-4 sm:grid-cols-2">
           {/* Patient Name */}
@@ -207,7 +207,7 @@ export function NewPatientAppointmentForm({
             Create Appointment
           </Button>
         </div>
-      </fieldset>
+      </FieldSet>
     </form>
   );
 }

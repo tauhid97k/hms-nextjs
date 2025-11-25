@@ -7,7 +7,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Field, FieldError, FieldLabel } from "@/components/ui/field";
+import { Field, FieldError, FieldLabel, FieldSet } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import {
   Popover,
@@ -155,7 +155,7 @@ export function UpdatePrescriptionForm({
 
   return (
     <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-6">
-      <fieldset disabled={isSubmitting} className="space-y-6">
+      <FieldSet disabled={isSubmitting}>
         {/* Medicines Section */}
         <div className="space-y-4">
           <div className="flex items-center justify-between">
@@ -567,17 +567,16 @@ export function UpdatePrescriptionForm({
             </Field>
           )}
         />
-      </fieldset>
-
-      {/* Form Actions */}
-      <div className="flex justify-end gap-3 border-t pt-4">
-        <Button type="button" variant="outline" onClick={handleCancel}>
-          Cancel
-        </Button>
-        <Button type="submit" isLoading={isSubmitting}>
-          Update Prescription
-        </Button>
-      </div>
+        {/* Form Actions */}
+        <div className="flex justify-end gap-3 border-t pt-4">
+          <Button type="button" variant="outline" onClick={handleCancel}>
+            Cancel
+          </Button>
+          <Button type="submit" isLoading={isSubmitting}>
+            Update Prescription
+          </Button>
+        </div>
+      </FieldSet>
     </form>
   );
 }

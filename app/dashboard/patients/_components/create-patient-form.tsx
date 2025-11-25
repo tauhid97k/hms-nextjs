@@ -2,7 +2,7 @@
 
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Field, FieldError, FieldLabel } from "@/components/ui/field";
+import { Field, FieldError, FieldLabel, FieldSet } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import {
   Select,
@@ -64,7 +64,7 @@ export function CreatePatientForm() {
 
   return (
     <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-6">
-      <fieldset disabled={isSubmitting} className="space-y-6">
+      <FieldSet disabled={isSubmitting}>
         {/* Name */}
         <Controller
           name="name"
@@ -256,21 +256,20 @@ export function CreatePatientForm() {
             </Field>
           )}
         />
-      </fieldset>
-
-      <div className="flex items-center justify-end gap-4">
-        <Button
-          type="button"
-          variant="outline"
-          onClick={handleCancel}
-          disabled={isSubmitting}
-        >
-          Cancel
-        </Button>
-        <Button type="submit" isLoading={isSubmitting}>
-          Create Patient
-        </Button>
-      </div>
+        <div className="flex items-center justify-end gap-4">
+          <Button
+            type="button"
+            variant="outline"
+            onClick={handleCancel}
+            disabled={isSubmitting}
+          >
+            Cancel
+          </Button>
+          <Button type="submit" isLoading={isSubmitting}>
+            Create Patient
+          </Button>
+        </div>
+      </FieldSet>
     </form>
   );
 }
