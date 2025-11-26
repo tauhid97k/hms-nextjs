@@ -1,7 +1,7 @@
 # 🏥 Hospital Management System - Project Overview
 
-**Last Updated:** November 25, 2025  
-**Status:** ✅ Production Ready (OPD Module)
+**Last Updated:** November 26, 2025  
+**Status:** ✅ Production Ready (OPD + Test Orders)
 
 ---
 
@@ -131,22 +131,25 @@ User → UI Component → oRPC Client → Router → Prisma → PostgreSQL
 - ✅ Prescription history per patient
 - ✅ One prescription per appointment rule
 
-### **5. Billing & Payments**
+### **5. Billing & Payments (Polymorphic)**
 
-- ✅ Automated bill generation
+- ✅ **Polymorphic billing system** - supports multiple billable types
+- ✅ Billable types: `APPOINTMENT`, `TEST`, `HOSPITALIZATION` (future)
+- ✅ Multiple bills per prescription (for multiple test order sessions)
 - ✅ Multiple payment methods (Cash, bKash, Nagad, Rocket, Upay, Card, Bank Transfer)
 - ✅ Partial payment support
 - ✅ Payment history tracking
-- ✅ Invoice modal with payment confirmation
-- ✅ Bill status management (PENDING, PARTIAL, PAID)
+- ✅ Generic invoice modal (works with billId or billableType/billableId)
+- ✅ Bill status management (PENDING, PARTIAL, PAID, REFUNDED, CANCELLED)
 
-### **6. Test Management**
+### **6. Test Orders & Management**
 
-- ✅ Test catalog with pricing
-- ✅ Test order creation from prescription
-- ✅ Test order status tracking (PENDING → ORDERED → DECLINED)
-- ✅ Test result entry with templates
-- ✅ Test status tracking (ORDERED → IN_PROGRESS → COMPLETED → REVIEWED → RELEASED)
+- ✅ Test catalog with pricing and lab assignment
+- ✅ **Test order creation from prescription** (select tests to order)
+- ✅ Prescription test status tracking (PENDING → ORDERED / DECLINED)
+- ✅ DECLINED tests can be ordered later (recovery flow)
+- ✅ Test orders grouped by bill in table view
+- ✅ Test order status tracking (ORDERED → IN_PROGRESS → COMPLETED)
 - ✅ Lab-wise test organization
 
 ### **7. Medicine Inventory**
@@ -190,12 +193,18 @@ User → UI Component → oRPC Client → Router → Prisma → PostgreSQL
 - `prescription_items` - Prescribed medicines with instructions
 - `prescription_tests` - Recommended tests with status tracking
 
-#### **Billing:**
+#### **Billing (Polymorphic):**
 
-- `bills` - Bill records
+- `bills` - Bill records with polymorphic `billableType` + `billableId`
 - `bill_items` - Bill line items
 - `payments` - Payment transactions
 - `payment_methods` - Available payment methods
+
+**Billable Types:**
+
+- `APPOINTMENT` → links to `appointments.id`
+- `TEST` → links to `prescriptions.id`
+- `HOSPITALIZATION` → future (links to hospitalization records)
 
 #### **Tests:**
 
@@ -483,12 +492,6 @@ hms-system/
 - ✅ Authentication
 - ✅ Authorization
 
-### **🚧 In Progress:**
-
-- Test orders from prescription (see `PLAN_2_TEST_ORDERS.md`)
-- Prescription ID generation
-- Hospitalization recommendations
-
 ### **📋 Planned:**
 
 - Print invoice functionality
@@ -505,7 +508,7 @@ hms-system/
 
 - **Development Rules:** See `docs/RULES.md`
 - **Completed Features:** See `docs/PLAN_1_COMPLETED.md`
-- **Current Implementation:** See `docs/PLAN_2_TEST_ORDERS.md`
+- **Test Orders & Billing:** See `docs/PLAN_2_TEST_ORDERS.md`
 - **Future Plans:** See `docs/PLAN_3_FUTURE.md`
 - **Database Schema:** See `prisma/schema.prisma`
 

@@ -1,13 +1,24 @@
 # 📋 PLAN 3: Future Enhancements
 
-**Last Updated:** November 25, 2025  
+**Last Updated:** November 26, 2025  
 **Status:** 📋 Planned
 
 ---
 
-## 🎯 Priority 1: High (Next After Test Orders)
+## 🎯 Priority 1: High (Next Up)
 
-### 1. Print Invoice Functionality
+### 1. Test Results & Lab Workflow
+
+**Estimated Time:** 1 week
+
+- [ ] Lab technician dashboard
+- [ ] Test result entry form
+- [ ] Result templates per test type
+- [ ] Result review workflow (technician → reviewer)
+- [ ] Result release to patient
+- [ ] Print test results
+
+### 2. Print Invoice Functionality
 
 **Estimated Time:** 2-3 days
 
@@ -17,7 +28,7 @@
 - [ ] Add hospital logo & branding
 - [ ] Include payment receipt details
 
-### 2. Payment Receipt Generation
+### 3. Payment Receipt Generation
 
 **Estimated Time:** 2 days
 
@@ -25,7 +36,7 @@
 - [ ] Add receipt generation on payment
 - [ ] Store receipt reference in database
 
-### 3. Basic Reporting
+### 4. Basic Reporting
 
 **Estimated Time:** 1 week
 
@@ -33,13 +44,14 @@
 - [ ] Monthly revenue report
 - [ ] Doctor-wise appointment report
 - [ ] Outstanding bills report
+- [ ] Test order analytics (ordered vs declined rates)
 - [ ] Export to PDF/Excel
 
 ---
 
 ## 🎯 Priority 2: Medium
 
-### 4. Analytics Dashboard
+### 5. Analytics Dashboard
 
 **Estimated Time:** 1 week
 
@@ -47,9 +59,10 @@
 - [ ] Revenue charts (daily, weekly, monthly)
 - [ ] Appointment trends
 - [ ] Patient demographics
-- [ ] Test completion rates (enabled by PLAN_2)
+- [ ] Test completion rates
+- [ ] Bill collection efficiency
 
-### 5. Notification System
+### 6. Notification System
 
 **Estimated Time:** 1 week
 
@@ -57,7 +70,7 @@
 - [ ] Email notifications (receipts, reports)
 - [ ] In-app notifications
 
-### 6. Backup & Restore
+### 7. Backup & Restore
 
 **Estimated Time:** 3-4 days
 
@@ -69,7 +82,7 @@
 
 ## 🎯 Priority 3: Long-term
 
-### 7. IPD (Inpatient Department)
+### 8. IPD (Inpatient Department)
 
 **Estimated Time:** 2-3 weeks
 
@@ -80,9 +93,9 @@ This is a major module that will include:
 - [ ] Admission from OPD prescription (links to `needsHospitalization`)
 - [ ] Daily rounds tracking
 - [ ] Discharge summary
-- [ ] IPD billing (separate from OPD)
+- [ ] IPD billing (uses existing polymorphic billing with `billableType: "HOSPITALIZATION"`)
 
-### 8. Mobile Application
+### 9. Mobile Application
 
 **Estimated Time:** 2-3 months
 
@@ -90,7 +103,7 @@ This is a major module that will include:
 - [ ] Doctor mobile app
 - [ ] Admin mobile app
 
-### 9. Multi-language Support
+### 10. Multi-language Support
 
 **Estimated Time:** 1 week
 
@@ -116,4 +129,32 @@ This is a major module that will include:
 
 ---
 
-**Previous:** See `PLAN_2_TEST_ORDERS.md` for current implementation.
+## 📝 Notes on Existing Architecture
+
+### Polymorphic Billing Ready for IPD
+
+The current billing system already supports IPD through the polymorphic pattern:
+
+```typescript
+billableType: "APPOINTMENT" | "TEST" | "HOSPITALIZATION"
+billableId: string  // ID of the associated entity
+```
+
+When IPD is implemented:
+
+- `billableType: "HOSPITALIZATION"` will link to hospitalization records
+- The existing `PatientInvoiceModal` will work with IPD bills
+- Bill context resolution in `getBillWithContextById` just needs a new case
+
+### Test Results Schema Ready
+
+The `test_results` table already exists with:
+
+- Link to `test_orders`
+- Result data (JSON)
+- Status workflow (PENDING → COMPLETED → REVIEWED → RELEASED)
+- `reviewedBy` field for reviewer tracking
+
+---
+
+**Previous:** See `PLAN_2_TEST_ORDERS.md` for test orders & billing implementation.
