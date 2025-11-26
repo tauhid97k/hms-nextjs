@@ -12,7 +12,7 @@ type Appointment = {
   id: string;
   appointmentDate: Date;
   status: string;
-  chiefComplaint: string | null;
+  appointmentReason: string | null;
   diagnosis: string | null;
   createdAt: Date;
   doctor: {
@@ -68,11 +68,11 @@ export function AppointmentHistoryTable({
       ),
     },
     {
-      accessorKey: "chiefComplaint",
+      accessorKey: "appointmentReason",
       header: "Reason",
       cell: ({ row }) => (
         <div className="max-w-xs truncate text-sm">
-          {row.original.chiefComplaint || (
+          {row.original.appointmentReason || (
             <span className="text-muted-foreground">-</span>
           )}
         </div>

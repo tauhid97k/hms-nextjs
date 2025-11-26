@@ -35,7 +35,7 @@ type QueueAppointment = {
   queuePosition: number;
   status: "WAITING" | "IN_CONSULTATION" | "COMPLETED" | "CANCELLED";
   appointmentType: "NEW" | "FOLLOWUP";
-  chiefComplaint: string | null;
+  appointmentReason: string | null;
   appointmentDate: Date;
   patient: {
     id: string;
@@ -184,11 +184,11 @@ export function DoctorQueueDetail({
       ),
     },
     {
-      accessorKey: "chiefComplaint",
+      accessorKey: "appointmentReason",
       header: "Appointment Reason",
       cell: ({ row }) => (
         <div className="max-w-[200px] truncate text-sm">
-          {row.original.chiefComplaint || (
+          {row.original.appointmentReason || (
             <span className="text-muted-foreground">-</span>
           )}
         </div>

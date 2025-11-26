@@ -576,7 +576,7 @@ export const searchPrescriptionsForSelect = os
           },
         },
         tests: {
-          where: { status: "PENDING" },
+          where: { status: { in: ["PENDING", "DECLINED"] } },
           select: { id: true },
         },
       },
@@ -615,6 +615,9 @@ export const getPrescriptionForTestOrder = os
           },
         },
         tests: {
+          where: {
+            status: { in: ["PENDING", "DECLINED"] },
+          },
           include: {
             testType: true,
             testOrder: true, // Include linked test order if exists

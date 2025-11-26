@@ -1,21 +1,19 @@
 "use client";
 
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { formatDateTime } from "@/lib/date-format";
 import { cn } from "@/lib/utils";
 import {
   LuActivity,
   LuCalendar,
+  LuCircleAlert,
+  LuCircleCheck,
   LuClock,
+  LuDollarSign,
   LuFileText,
   LuFlaskRound,
   LuPill,
   LuUser,
-  LuDollarSign,
-  LuCircleCheck,
-  LuCircleAlert,
-  LuDownload,
 } from "react-icons/lu";
 
 type JourneyEvent = {
@@ -32,7 +30,7 @@ type JourneyEvent = {
 type Appointment = {
   id: string;
   status: string;
-  chiefComplaint: string | null;
+  appointmentReason: string | null;
   diagnosis: string | null;
   bills?: any[];
   prescriptions?: any[];
@@ -69,15 +67,18 @@ const colorMap: Record<string, string> = {
   gray: "bg-gray-500",
 };
 
-export function AppointmentTimeline({ journey, appointment }: AppointmentTimelineProps) {
+export function AppointmentTimeline({
+  journey,
+  appointment,
+}: AppointmentTimelineProps) {
   if (journey.length === 0) {
     return (
       <div className="rounded-xl border bg-card p-12 text-center">
         <LuCircleAlert className="mx-auto mb-4 h-12 w-12 text-muted-foreground" />
         <h3 className="mb-2 text-lg font-medium">No Journey Data</h3>
         <p className="text-sm text-muted-foreground">
-          This appointment doesn't have any recorded events yet. Events will appear here as
-          the patient progresses through their appointment.
+          This appointment doesn't have any recorded events yet. Events will
+          appear here as the patient progresses through their appointment.
         </p>
       </div>
     );
@@ -97,7 +98,7 @@ export function AppointmentTimeline({ journey, appointment }: AppointmentTimelin
               <div key={event.id} className="relative flex gap-4">
                 {/* Timeline Line */}
                 {!isLast && (
-                  <div className="absolute left-5 top-12 h-full w-0.5 bg-border" />
+                  <div className="absolute top-12 left-5 h-full w-0.5 bg-border" />
                 )}
 
                 {/* Icon */}
@@ -162,7 +163,9 @@ export function AppointmentTimeline({ journey, appointment }: AppointmentTimelin
             <div className="space-y-2">
               {appointment.bills.map((bill: any) => (
                 <div key={bill.id} className="flex justify-between text-sm">
-                  <span className="text-muted-foreground">Bill #{bill.id.slice(0, 8)}</span>
+                  <span className="text-muted-foreground">
+                    Bill #{bill.id.slice(0, 8)}
+                  </span>
                   <span className="font-medium">${bill.totalAmount}</span>
                 </div>
               ))}
@@ -181,7 +184,8 @@ export function AppointmentTimeline({ journey, appointment }: AppointmentTimelin
               {appointment.prescriptions.map((prescription: any) => (
                 <div key={prescription.id} className="text-sm">
                   <span className="text-muted-foreground">
-                    {prescription.prescriptionItems?.length || 0} medication(s) prescribed
+                    {prescription.prescriptionItems?.length || 0} medication(s)
+                    prescribed
                   </span>
                 </div>
               ))}

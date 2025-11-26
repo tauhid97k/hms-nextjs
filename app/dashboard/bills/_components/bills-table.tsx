@@ -3,14 +3,21 @@
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { DataTable } from "@/components/ui/data-table";
-import { Pagination } from "@/components/ui/pagination";
 import {
   Dialog,
   DialogContent,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
-  DialogFooter,
 } from "@/components/ui/dialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown";
+import { Input } from "@/components/ui/input";
+import { Pagination } from "@/components/ui/pagination";
 import {
   Select,
   SelectContent,
@@ -18,21 +25,14 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown";
-import type { PaginatedData, Bill } from "@/lib/dataTypes";
+import type { Bill, PaginatedData } from "@/lib/dataTypes";
+import { formatDateTime } from "@/lib/date-format";
 import { ColumnDef } from "@tanstack/react-table";
 import { useRouter, useSearchParams } from "next/navigation";
-import { formatDateTime } from "@/lib/date-format";
-import { LuEllipsisVertical, LuEye, LuPrinter } from "react-icons/lu";
 import { useState } from "react";
+import { LuEllipsisVertical, LuEye, LuPrinter } from "react-icons/lu";
 import { toast } from "sonner";
 import { useDebounceCallback } from "usehooks-ts";
-import { Input } from "@/components/ui/input";
 
 type BillsTableProps = {
   initialData: PaginatedData<Bill>;
@@ -56,7 +56,9 @@ export function BillsTable({ initialData }: BillsTableProps) {
   const searchParams = useSearchParams();
   const [selectedBill, setSelectedBill] = useState<Bill | null>(null);
   const [openBillDialog, setOpenBillDialog] = useState(false);
-  const [searchTerm, setSearchTerm] = useState(searchParams.get("search") || "");
+  const [searchTerm, setSearchTerm] = useState(
+    searchParams.get("search") || "",
+  );
 
   const handleSearchDebounced = useDebounceCallback((value: string) => {
     const params = new URLSearchParams(searchParams);
@@ -79,7 +81,7 @@ export function BillsTable({ initialData }: BillsTableProps) {
     setOpenBillDialog(true);
   };
 
-  const handlePrintBill = (bill: Bill) => {
+  const handlePrintBill = () => {
     // TODO: Implement print bill functionality
     toast.info("Print bill functionality will be implemented soon");
   };
@@ -112,20 +114,15 @@ export function BillsTable({ initialData }: BillsTableProps) {
       accessorKey: "billNumber",
       header: "Bill Number",
       cell: ({ row }) => (
-        <div className="font-mono font-semibold">
-          {row.original.billNumber}
-        </div>
+        <div className="font-mono font-semibold">{row.original.billNumber}</div>
       ),
     },
     {
-      accessorKey: "patient.name",
-      header: "Patient",
+      accessorKey: "billableId",
+      header: "Reference",
       cell: ({ row }) => (
-        <div>
-          <div className="font-medium">{row.original.patient?.name}</div>
-          <div className="text-sm text-muted-foreground">
-            {row.original.patient?.patientId}
-          </div>
+        <div className="font-mono text-sm text-muted-foreground">
+          {row.original.billableId?.slice(0, 8) || "—"}...
         </div>
       ),
     },
@@ -134,7 +131,7 @@ export function BillsTable({ initialData }: BillsTableProps) {
       header: "Type",
       cell: ({ row }) => (
         <Badge variant="default">
-          {capitalizeFirst(row.original.billableType || "general")}
+          {capitalizeFirst(row.original.billableType)}
         </Badge>
       ),
     },
@@ -167,9 +164,7 @@ export function BillsTable({ initialData }: BillsTableProps) {
       accessorKey: "paidAmount",
       header: "Paid",
       cell: ({ row }) => (
-        <div className="text-sm">
-          ${row.original.paidAmount.toFixed(2)}
-        </div>
+        <div className="text-sm">${row.original.paidAmount.toFixed(2)}</div>
       ),
     },
     {
@@ -217,7 +212,7 @@ export function BillsTable({ initialData }: BillsTableProps) {
                 <LuEye />
                 View
               </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => handlePrintBill(bill)}>
+              <DropdownMenuItem onClick={() => handlePrintBill()}>
                 <LuPrinter />
                 Print
               </DropdownMenuItem>
@@ -296,10 +291,9 @@ export function BillsTable({ initialData }: BillsTableProps) {
                   </Badge>
                 </div>
                 <div>
-                  <p className="text-sm text-muted-foreground">Patient</p>
-                  <p className="font-medium">{selectedBill.patient?.name}</p>
-                  <p className="text-sm text-muted-foreground">
-                    {selectedBill.patient?.patientId}
+                  <p className="text-sm text-muted-foreground">Type</p>
+                  <p className="font-medium">
+                    {capitalizeFirst(selectedBill.billableType)}
                   </p>
                 </div>
                 <div>
@@ -322,7 +316,8 @@ export function BillsTable({ initialData }: BillsTableProps) {
                     </tr>
                   </thead>
                   <tbody>
-                    {selectedBill.billItems && selectedBill.billItems.length > 0 ? (
+                    {selectedBill.billItems &&
+                    selectedBill.billItems.length > 0 ? (
                       selectedBill.billItems.map((item) => (
                         <tr key={item.id} className="border-t">
                           <td className="p-3">{item.itemName}</td>
@@ -337,7 +332,10 @@ export function BillsTable({ initialData }: BillsTableProps) {
                       ))
                     ) : (
                       <tr>
-                        <td colSpan={4} className="p-3 text-center text-muted-foreground">
+                        <td
+                          colSpan={4}
+                          className="p-3 text-center text-muted-foreground"
+                        >
                           No items found
                         </td>
                       </tr>
@@ -350,7 +348,10 @@ export function BillsTable({ initialData }: BillsTableProps) {
                           Subtotal
                         </td>
                         <td className="p-3 text-right">
-                          ${(selectedBill.totalAmount + selectedBill.discount).toFixed(2)}
+                          $
+                          {(
+                            selectedBill.totalAmount + selectedBill.discount
+                          ).toFixed(2)}
                         </td>
                       </tr>
                     )}
@@ -418,13 +419,10 @@ export function BillsTable({ initialData }: BillsTableProps) {
             </div>
           )}
           <DialogFooter>
-            <Button
-              variant="outline"
-              onClick={() => setOpenBillDialog(false)}
-            >
+            <Button variant="outline" onClick={() => setOpenBillDialog(false)}>
               Cancel
             </Button>
-            <Button onClick={() => selectedBill && handlePrintBill(selectedBill)}>
+            <Button onClick={() => selectedBill && handlePrintBill()}>
               <LuPrinter />
               Print Bill
             </Button>

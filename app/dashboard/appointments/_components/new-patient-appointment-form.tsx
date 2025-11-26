@@ -45,7 +45,7 @@ export function NewPatientAppointmentForm({
       patientGender: "MALE",
       doctorId: "",
       appointmentType: "NEW" as const,
-      chiefComplaint: null,
+      appointmentReason: null,
     },
   });
 
@@ -182,7 +182,7 @@ export function NewPatientAppointmentForm({
 
         {/* Appointment Reason */}
         <Controller
-          name="chiefComplaint"
+          name="appointmentReason"
           control={form.control}
           render={({ field, fieldState }) => (
             <Field data-invalid={fieldState.invalid}>

@@ -216,15 +216,6 @@ export function AppointmentsTable({
                   View Doctor
                 </Link>
               </DropdownMenuItem>
-              <DropdownMenuItem
-                onClick={() => {
-                  setSelectedAppointmentId(appointment.id);
-                  setInvoiceModalOpen(true);
-                }}
-              >
-                <LuFileText />
-                Invoice
-              </DropdownMenuItem>
               {appointment.status === "IN_CONSULTATION" && (
                 <DropdownMenuItem asChild>
                   <Link
@@ -237,6 +228,15 @@ export function AppointmentsTable({
                   </Link>
                 </DropdownMenuItem>
               )}
+              <DropdownMenuItem
+                onClick={() => {
+                  setSelectedAppointmentId(appointment.id);
+                  setInvoiceModalOpen(true);
+                }}
+              >
+                <LuFileText />
+                Invoice
+              </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
         );

@@ -1,6 +1,6 @@
 import prisma from "@/lib/prisma";
 import { number, object, string } from "yup";
-import { os, protectedOS } from "./context";
+import { protectedOS } from "./context";
 
 // Create payment schema
 const createPaymentSchema = object({
@@ -25,9 +25,6 @@ export const createPayment = protectedOS
     // Get bill details
     const bill = await prisma.bills.findUnique({
       where: { id: input.billId },
-      include: {
-        appointment: true,
-      },
     });
 
     if (!bill) {
@@ -84,79 +81,4 @@ export const createPayment = protectedOS
     });
 
     return result;
-  });
-
-// Get bill with payments
-export const getBillWithPayments = os
-  .route({
-    method: "GET",
-    path: "/bills/:id/payments",
-    summary: "Get bill details with payment history",
-  })
-  .input(
-    object({
-      id: string().required(),
-    }),
-  )
-  .handler(async ({ input }) => {
-    const bill = await prisma.bills.findUnique({
-      where: { id: input.id },
-      include: {
-        patient: {
-          select: {
-            id: true,
-            patientId: true,
-            name: true,
-            phone: true,
-          },
-        },
-        appointment: {
-          select: {
-            id: true,
-            serialNumber: true,
-            queuePosition: true,
-            appointmentDate: true,
-            status: true,
-            doctor: {
-              select: {
-                id: true,
-                user: {
-                  select: {
-                    name: true,
-                  },
-                },
-              },
-            },
-          },
-        },
-        billItems: {
-          select: {
-            id: true,
-            itemName: true,
-            quantity: true,
-            unitPrice: true,
-            discount: true,
-            total: true,
-          },
-        },
-        payments: {
-          orderBy: {
-            paymentDate: "desc",
-          },
-          include: {
-            initiatedByUser: {
-              select: {
-                name: true,
-              },
-            },
-          },
-        },
-      },
-    });
-
-    if (!bill) {
-      throw new Error("Bill not found");
-    }
-
-    return bill;
   });

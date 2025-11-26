@@ -10,7 +10,13 @@ import {
   updateAppointment,
   updateAppointmentStatus,
 } from "./appointments";
-import { getBill, getBills, updateBillStatus } from "./bills";
+import {
+  getBill,
+  getBills,
+  getBillWithContext,
+  getBillWithContextById,
+  updateBillStatus,
+} from "./bills";
 import {
   createCategory,
   deleteCategory,
@@ -51,7 +57,7 @@ import {
   updatePatient,
 } from "./patients";
 import { getPaymentMethods } from "./paymentMethods";
-import { createPayment, getBillWithPayments } from "./payments";
+import { createPayment } from "./payments";
 import {
   createPrescription,
   deletePrescription,
@@ -73,8 +79,13 @@ import {
 } from "./specializations";
 import {
   createTestOrdersFromPrescription,
+  deleteTestOrder,
   getTestOrders,
+  getTestOrdersByBill,
   getTestOrdersByPrescription,
+  getTestOrdersGroupedByBill,
+  getTestOrderWithBill,
+  updateTestOrderStatus,
 } from "./testOrders";
 import {
   createTest,
@@ -139,7 +150,8 @@ export const router = {
   bills: {
     getAll: getBills,
     getOne: getBill,
-    getWithPayments: getBillWithPayments,
+    getWithContext: getBillWithContext,
+    getWithContextById: getBillWithContextById,
     updateStatus: updateBillStatus,
   },
   payments: {
@@ -186,7 +198,12 @@ export const router = {
   },
   testOrders: {
     getAll: getTestOrders,
+    getGrouped: getTestOrdersGroupedByBill,
+    getOne: getTestOrderWithBill,
+    getByBill: getTestOrdersByBill,
     getByPrescription: getTestOrdersByPrescription,
     createFromPrescription: createTestOrdersFromPrescription,
+    updateStatus: updateTestOrderStatus,
+    delete: deleteTestOrder,
   },
 };

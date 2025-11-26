@@ -1,6 +1,11 @@
 import { hashPassword } from "better-auth/crypto";
 import { format } from "date-fns";
-import { BloodGroup, Gender, PrismaClient } from "./generated/client";
+import {
+  BillableType,
+  BloodGroup,
+  Gender,
+  PrismaClient,
+} from "./generated/client";
 
 const prisma = new PrismaClient();
 
@@ -11,6 +16,7 @@ async function main() {
   console.log("🗑️  Clearing existing data...");
 
   // Clear in correct order (respecting foreign keys)
+  await prisma.prescription_tests.deleteMany();
   await prisma.prescription_items.deleteMany();
   await prisma.prescriptions.deleteMany();
   await prisma.test_results.deleteMany();
@@ -42,6 +48,7 @@ async function main() {
   await prisma.settings.deleteMany();
   await prisma.transactions.deleteMany();
   await prisma.ledger_accounts.deleteMany();
+  await prisma.audit_logs.deleteMany();
   await prisma.categories.deleteMany();
   await prisma.payment_methods.deleteMany();
 
@@ -899,7 +906,7 @@ async function main() {
           doctorId: doctor.id,
           initiatedBy: assignerEmployee.userId, // Audit: User who created
           appointmentType: appointmentType as "NEW" | "FOLLOWUP",
-          chiefComplaint: "Regular checkup",
+          appointmentReason: "Regular checkup",
           diagnosis: null,
           appointmentDate,
           appointmentMonth: format(appointmentDate, "yyyy-MM"),
@@ -941,9 +948,7 @@ async function main() {
       const bill = await prisma.bills.create({
         data: {
           billNumber: `BILL-${format(appointmentDate, "yyyyMMdd")}-${serialCounter.toString().padStart(4, "0")}`,
-          patientId: patient.id,
-          appointmentId: appointment.id,
-          billableType: "appointment",
+          billableType: BillableType.APPOINTMENT,
           billableId: appointment.id,
           totalAmount,
           paidAmount,

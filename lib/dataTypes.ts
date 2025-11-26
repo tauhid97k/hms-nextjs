@@ -183,10 +183,8 @@ export type BillWithDetails = {
 export type Bill = {
   id: string;
   billNumber: string;
-  patientId: string;
-  appointmentId: string | null;
-  billableType: string | null;
-  billableId: string | null;
+  billableType: string;
+  billableId: string;
   totalAmount: number;
   paidAmount: number;
   dueAmount: number;
@@ -197,23 +195,6 @@ export type Bill = {
   notes: string | null;
   createdAt: string | Date;
   updatedAt: string | Date;
-  patient?: {
-    id: string;
-    patientId: string;
-    name: string;
-    phone: string;
-  };
-  appointment?: {
-    id: string;
-    serialNumber: number;
-    appointmentType: string;
-    doctor: {
-      id: string;
-      user: {
-        name: string;
-      } | null;
-    };
-  } | null;
   billItems?: Array<{
     id: string;
     itemableType: string;
@@ -368,7 +349,7 @@ export type QueueAppointment = {
   queuePosition: number;
   status: "WAITING" | "IN_CONSULTATION" | "COMPLETED" | "CANCELLED";
   appointmentType: "NEW" | "FOLLOWUP";
-  chiefComplaint: string | null;
+  appointmentReason: string | null;
   appointmentDate: Date;
   patient: {
     id: string;

@@ -3,32 +3,14 @@
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import type { Doctor } from "@/lib/dataTypes";
+import type { Doctor, QueueAppointment } from "@/lib/dataTypes";
 import { useQueueStream } from "@/lib/hooks/use-queue-stream";
 import { useState } from "react";
 import { LuRefreshCw, LuWifi, LuWifiOff } from "react-icons/lu";
 
-type Appointment = {
-  id: string;
-  serialNumber: number;
-  queuePosition: number;
-  status: "WAITING" | "IN_CONSULTATION" | "COMPLETED" | "CANCELLED";
-  appointmentType: "NEW" | "FOLLOWUP";
-  chiefComplaint: string | null;
-  appointmentDate: Date;
-  patient: {
-    id: string;
-    patientId: string;
-    name: string;
-    age: number;
-    gender: string | null;
-    phone: string;
-  };
-};
-
 type QueueDisplayProps = {
   doctor: Doctor;
-  initialQueue: Appointment[];
+  initialQueue: QueueAppointment[];
 };
 
 const statusColors = {
@@ -46,7 +28,7 @@ const statusLabels = {
 };
 
 export function QueueDisplay({ doctor, initialQueue }: QueueDisplayProps) {
-  const [queue, setQueue] = useState<Appointment[]>(initialQueue);
+  const [queue, setQueue] = useState<QueueAppointment[]>(initialQueue);
 
   // Subscribe to real-time updates via SSE
   const {
@@ -172,9 +154,9 @@ export function QueueDisplay({ doctor, initialQueue }: QueueDisplayProps) {
                       <span>•</span>
                       <span>{appointment.patient.phone}</span>
                     </div>
-                    {appointment.chiefComplaint && (
+                    {appointment.appointmentReason && (
                       <p className="line-clamp-1 text-sm text-muted-foreground">
-                        {appointment.chiefComplaint}
+                        {appointment.appointmentReason}
                       </p>
                     )}
                   </div>

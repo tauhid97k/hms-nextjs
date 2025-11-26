@@ -85,9 +85,7 @@ export const createTestOrdersFromPrescription = protectedOS
       const bill = await tx.bills.create({
         data: {
           billNumber,
-          patientId: prescription.appointment.patient.id,
-          appointmentId: prescription.appointmentId,
-          billableType: "test_order",
+          billableType: "TEST",
           billableId: prescription.id, // Link to prescription
           totalAmount,
           dueAmount: totalAmount,
@@ -143,7 +141,7 @@ export const createTestOrdersFromPrescription = protectedOS
         },
       });
 
-      // Update non-selected prescription_tests status to DECLINED
+      // Update non-selected prescription_tests status to DECLINED (for tracking)
       const nonSelectedTestIds = prescriptionTestIds.filter(
         (id) => !input.testIds.includes(id),
       );
@@ -166,7 +164,6 @@ export const createTestOrdersFromPrescription = protectedOS
         billItems,
         testOrders,
         orderedCount: testOrders.length,
-        declinedCount: nonSelectedTestIds.length,
       };
     });
 
@@ -280,4 +277,312 @@ export const getTestOrders = protectedOS
         totalPages: Math.ceil(total / limit),
       },
     };
+  });
+
+/**
+ * Get test orders grouped by bill (for table display)
+ */
+export const getTestOrdersGroupedByBill = protectedOS
+  .route({
+    method: "GET",
+    path: "/test-orders/grouped",
+    summary: "Get test orders grouped by bill",
+  })
+  .input(
+    object({
+      page: string().default("1"),
+      limit: string().default("10"),
+      status: string().optional(),
+      search: string().optional(),
+    }),
+  )
+  .handler(async ({ input }) => {
+    const page = parseInt(input.page);
+    const limit = Math.min(parseInt(input.limit), 100);
+    const skip = (page - 1) * limit;
+
+    // Build where clause for bills with TEST billableType
+    const where: Prisma.billsWhereInput = {
+      billableType: "TEST",
+    };
+
+    if (input.status) {
+      where.status = input.status as "PENDING" | "PARTIAL" | "PAID";
+    }
+
+    if (input.search) {
+      where.OR = [
+        { billNumber: { contains: input.search, mode: "insensitive" } },
+      ];
+    }
+
+    const [bills, total] = await prisma.$transaction([
+      prisma.bills.findMany({
+        where,
+        include: {
+          testOrders: {
+            include: {
+              testType: true,
+              appointment: {
+                include: {
+                  patient: {
+                    select: {
+                      id: true,
+                      patientId: true,
+                      name: true,
+                    },
+                  },
+                  doctor: {
+                    include: {
+                      user: { select: { name: true } },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+        orderBy: { createdAt: "desc" },
+        skip,
+        take: limit,
+      }),
+      prisma.bills.count({ where }),
+    ]);
+
+    // Get prescription IDs for display
+    const prescriptionIds = bills.map((b) => b.billableId).filter(Boolean);
+    const prescriptions = await prisma.prescriptions.findMany({
+      where: { id: { in: prescriptionIds } },
+      select: { id: true, prescriptionId: true },
+    });
+    const prescriptionMap = new Map(
+      prescriptions.map((p) => [p.id, p.prescriptionId]),
+    );
+
+    // Transform to grouped format - get patient/doctor from first test order
+    const groupedOrders = bills.map((bill) => {
+      const firstOrder = bill.testOrders[0];
+      return {
+        id: bill.id,
+        billNumber: bill.billNumber,
+        billableId: bill.billableId, // internal prescription ID for invoice
+        prescriptionId: prescriptionMap.get(bill.billableId) || null, // display ID
+        patient: firstOrder?.appointment?.patient || null,
+        doctor: firstOrder?.appointment?.doctor || null,
+        testCount: bill.testOrders.length,
+        tests: bill.testOrders.map((to) => to.testType.name),
+        totalAmount: bill.totalAmount,
+        paidAmount: bill.paidAmount,
+        dueAmount: bill.dueAmount,
+        status: bill.status,
+        createdAt: bill.createdAt,
+      };
+    });
+
+    return {
+      data: groupedOrders,
+      meta: {
+        page,
+        limit,
+        total,
+        totalPages: Math.ceil(total / limit),
+      },
+    };
+  });
+
+/**
+ * Get test orders by bill ID (for detail view)
+ */
+export const getTestOrdersByBill = protectedOS
+  .route({
+    method: "GET",
+    path: "/test-orders/by-bill/:billId",
+    summary: "Get test orders by bill ID",
+  })
+  .input(string().required())
+  .handler(async ({ input }) => {
+    const testOrders = await prisma.test_orders.findMany({
+      where: { billId: input },
+      include: {
+        testType: {
+          include: {
+            lab: true,
+          },
+        },
+        prescriptionTest: true,
+        result: true,
+      },
+      orderBy: { createdAt: "asc" },
+    });
+
+    return testOrders;
+  });
+
+/**
+ * Get single test order with bill details
+ */
+export const getTestOrderWithBill = protectedOS
+  .route({
+    method: "GET",
+    path: "/test-orders/:id/with-bill",
+    summary: "Get test order with bill details",
+  })
+  .input(string().required())
+  .handler(async ({ input }) => {
+    const testOrder = await prisma.test_orders.findUnique({
+      where: { id: input },
+      include: {
+        testType: {
+          include: {
+            lab: true,
+          },
+        },
+        appointment: {
+          include: {
+            patient: true,
+            doctor: {
+              include: {
+                user: { select: { name: true } },
+                department: { select: { name: true } },
+              },
+            },
+          },
+        },
+        prescription: {
+          select: {
+            id: true,
+            prescriptionId: true,
+          },
+        },
+        prescriptionTest: true,
+        result: true,
+        bill: {
+          include: {
+            billItems: true,
+            payments: true,
+          },
+        },
+      },
+    });
+
+    if (!testOrder) {
+      throw new Error("Test order not found");
+    }
+
+    return testOrder;
+  });
+
+/**
+ * Update test order status
+ */
+export const updateTestOrderStatus = protectedOS
+  .route({
+    method: "PATCH",
+    path: "/test-orders/:id/status",
+    summary: "Update test order status",
+  })
+  .input(
+    object({
+      id: string().required(),
+      status: string()
+        .oneOf(["ORDERED", "IN_PROGRESS", "COMPLETED", "CANCELLED"])
+        .required(),
+    }),
+  )
+  .handler(async ({ input }) => {
+    const testOrder = await prisma.test_orders.update({
+      where: { id: input.id },
+      data: { status: input.status },
+    });
+
+    return testOrder;
+  });
+
+/**
+ * Delete test order
+ */
+export const deleteTestOrder = protectedOS
+  .route({
+    method: "DELETE",
+    path: "/test-orders/:id",
+    summary: "Delete test order",
+  })
+  .input(string().required())
+  .handler(async ({ input }) => {
+    // Get test order to find related data
+    const testOrder = await prisma.test_orders.findUnique({
+      where: { id: input },
+      include: {
+        bill: true,
+      },
+    });
+
+    if (!testOrder) {
+      throw new Error("Test order not found");
+    }
+
+    // Check if bill has any payments
+    if (testOrder.bill) {
+      const payments = await prisma.payments.findMany({
+        where: { billId: testOrder.bill.id },
+      });
+
+      if (payments.length > 0) {
+        throw new Error("Cannot delete test order with payments");
+      }
+    }
+
+    // Delete in transaction
+    await prisma.$transaction(async (tx) => {
+      // Revert prescription test status to PENDING
+      if (testOrder.prescriptionTestId) {
+        await tx.prescription_tests.update({
+          where: { id: testOrder.prescriptionTestId },
+          data: { status: "PENDING" },
+        });
+      }
+
+      // Delete bill items for this test
+      if (testOrder.billId) {
+        await tx.bill_items.deleteMany({
+          where: {
+            billId: testOrder.billId,
+            itemableType: "test",
+            itemableId: testOrder.testTypeId,
+          },
+        });
+
+        // Check if bill has other items
+        const remainingItems = await tx.bill_items.count({
+          where: { billId: testOrder.billId },
+        });
+
+        // If no items left, delete the bill
+        if (remainingItems === 0) {
+          await tx.bills.delete({
+            where: { id: testOrder.billId },
+          });
+        } else {
+          // Recalculate bill total
+          const items = await tx.bill_items.findMany({
+            where: { billId: testOrder.billId },
+          });
+          const newTotal = items.reduce((sum, item) => sum + item.total, 0);
+          await tx.bills.update({
+            where: { id: testOrder.billId },
+            data: {
+              totalAmount: newTotal,
+              dueAmount: newTotal,
+            },
+          });
+        }
+      }
+
+      // Delete test order
+      await tx.test_orders.delete({
+        where: { id: input },
+      });
+    });
+
+    return { success: true };
   });

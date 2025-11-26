@@ -17,14 +17,12 @@ export default async function BillsPage({
     | "CANCELLED"
     | "DUE"
     | undefined;
-  const patientId = params.patientId as string | undefined;
   const search = params.search as string | undefined;
 
   const billsData = await client.bills.getAll({
     page,
     limit,
     status,
-    patientId,
     search,
   });
 

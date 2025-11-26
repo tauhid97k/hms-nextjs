@@ -177,7 +177,10 @@ export const getAppointmentBills = os
   .input(string().required())
   .handler(async ({ input }) => {
     const bills = await prisma.bills.findMany({
-      where: { appointmentId: input },
+      where: {
+        billableType: "APPOINTMENT",
+        billableId: input,
+      },
       include: {
         billItems: {
           select: {
@@ -286,7 +289,7 @@ export const createAppointment = protectedOS
           doctorId: input.doctorId,
           initiatedBy: context.user.id,
           appointmentType: input.appointmentType as AppointmentType,
-          chiefComplaint: input.chiefComplaint,
+          appointmentReason: input.appointmentReason,
           serialNumber,
           queuePosition,
           status: AppointmentStatus.WAITING,
@@ -305,9 +308,7 @@ export const createAppointment = protectedOS
       const bill = await tx.bills.create({
         data: {
           billNumber,
-          patientId: input.patientId,
-          appointmentId: appointment.id,
-          billableType: "appointment",
+          billableType: "APPOINTMENT",
           billableId: appointment.id,
           totalAmount: totalFee,
           dueAmount: totalFee,
@@ -426,7 +427,7 @@ export const createAppointmentWithNewPatient = protectedOS
           doctorId: input.doctorId,
           initiatedBy: context.user.id,
           appointmentType: input.appointmentType as AppointmentType,
-          chiefComplaint: input.chiefComplaint,
+          appointmentReason: input.appointmentReason,
           serialNumber,
           queuePosition,
           status: AppointmentStatus.WAITING,
@@ -445,9 +446,7 @@ export const createAppointmentWithNewPatient = protectedOS
       const bill = await tx.bills.create({
         data: {
           billNumber,
-          patientId: patient.id,
-          appointmentId: appointment.id,
-          billableType: "appointment",
+          billableType: "APPOINTMENT",
           billableId: appointment.id,
           totalAmount: totalFee,
           dueAmount: totalFee,
@@ -569,8 +568,8 @@ export const updateAppointment = os
     const appointment = await prisma.appointments.update({
       where: { id },
       data: {
-        ...(data.chiefComplaint !== undefined && {
-          chiefComplaint: data.chiefComplaint,
+        ...(data.appointmentReason !== undefined && {
+          appointmentReason: data.appointmentReason,
         }),
         ...(data.diagnosis !== undefined && { diagnosis: data.diagnosis }),
         ...(data.status && { status: data.status as AppointmentStatus }),

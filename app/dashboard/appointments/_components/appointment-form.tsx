@@ -47,7 +47,7 @@ export function AppointmentForm({
       patientId: "",
       doctorId: "",
       appointmentType: "NEW",
-      chiefComplaint: null,
+      appointmentReason: null,
     },
   });
 
@@ -60,7 +60,7 @@ export function AppointmentForm({
       patientId: "",
       doctorId: "",
       appointmentType: "NEW",
-      chiefComplaint: null,
+      appointmentReason: null,
     });
   };
 
@@ -169,7 +169,7 @@ export function AppointmentForm({
 
         {/* Appointment Reason */}
         <Controller
-          name="chiefComplaint"
+          name="appointmentReason"
           control={form.control}
           render={({ field, fieldState }) => (
             <Field data-invalid={fieldState.invalid}>

@@ -7,7 +7,7 @@ export const createAppointmentSchema = object({
   appointmentType: string()
     .oneOf(["NEW", "FOLLOWUP"], "Invalid appointment type")
     .required("Appointment type is required"),
-  chiefComplaint: string().nullable().default(null),
+  appointmentReason: string().nullable().default(null),
 });
 
 // Create Appointment with New Patient Schema
@@ -27,13 +27,13 @@ export const createAppointmentWithNewPatientSchema = object({
   appointmentType: string()
     .oneOf(["NEW", "FOLLOWUP"], "Invalid appointment type")
     .required("Appointment type is required"),
-  chiefComplaint: string().nullable().default(null),
+  appointmentReason: string().nullable().default(null),
 });
 
 // Update Appointment Schema
 export const updateAppointmentSchema = object({
   id: string().required("Appointment ID is required"),
-  chiefComplaint: string().optional().nullable(),
+  appointmentReason: string().optional().nullable(),
   diagnosis: string().optional().nullable(),
   status: string()
     .oneOf(
