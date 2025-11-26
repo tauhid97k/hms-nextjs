@@ -38,16 +38,16 @@ export const menuList: MenuItem[] = [
     url: "/dashboard",
   },
   {
-    id: 2,
-    title: "Patients",
-    icon: <LuUsers className="icon" />,
-    url: "/dashboard/patients",
-  },
-  {
     id: 3,
     title: "Doctors",
     icon: <LuStethoscope className="icon" />,
     url: "/dashboard/doctors",
+  },
+  {
+    id: 2,
+    title: "Patients",
+    icon: <LuUsers className="icon" />,
+    url: "/dashboard/patients",
   },
   {
     id: 4,
@@ -62,10 +62,10 @@ export const menuList: MenuItem[] = [
     url: "/dashboard/queue",
   },
   {
-    id: 6,
-    title: "Bills",
-    icon: <LuReceipt className="icon" />,
-    url: "/dashboard/bills",
+    id: 8,
+    title: "Prescriptions",
+    icon: <LuFileText className="icon" />,
+    url: "/dashboard/prescriptions",
   },
   {
     id: 7,
@@ -74,10 +74,10 @@ export const menuList: MenuItem[] = [
     url: "/dashboard/test-orders",
   },
   {
-    id: 8,
-    title: "Prescriptions",
-    icon: <LuFileText className="icon" />,
-    url: "/dashboard/prescriptions",
+    id: 6,
+    title: "Bills",
+    icon: <LuReceipt className="icon" />,
+    url: "/dashboard/bills",
   },
   {
     id: 9,
@@ -92,12 +92,6 @@ export const menuList: MenuItem[] = [
     url: "/dashboard/specializations",
   },
   {
-    id: 11,
-    title: "Tests",
-    icon: <LuFlaskConical className="icon" />,
-    url: "/dashboard/tests",
-  },
-  {
     id: 12,
     title: "Medicines",
     icon: <LuPill className="icon" />,
@@ -108,6 +102,12 @@ export const menuList: MenuItem[] = [
     title: "Labs",
     icon: <LuFlaskConical className="icon" />,
     url: "/dashboard/labs",
+  },
+  {
+    id: 11,
+    title: "Tests",
+    icon: <LuFlaskConical className="icon" />,
+    url: "/dashboard/tests",
   },
   {
     id: 14,
