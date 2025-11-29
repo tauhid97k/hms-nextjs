@@ -52,14 +52,14 @@ enum BillableType {
 }
 
 enum TestStatus {
-  ORDERED
-  BILLED
-  IN_PROGRESS
-  COMPLETED
-  REVIEWED
-  RELEASED
-  DELIVERED
-  CANCELLED
+  ORDERED // Test ordered, waiting for sample/processing
+  IN_PROGRESS // Lab technician working on it
+  IN_REVIEW // Report submitted for pathologist review
+  NEEDS_REVISION // Pathologist rejected, waiting for technician to revise
+  COMPLETED // Pathologist approved the results
+  RELEASED // Report room bundled, ready for pickup
+  DELIVERED // Patient received the report
+  CANCELLED // Test cancelled
 }
 
 enum NotificationType {
@@ -566,6 +566,7 @@ model test_orders {
   initiatedBy        String
   status             TestStatus          @default(ORDERED)
   priority           String              @default("normal")
+  meta               Json? // Audit trail: submittedAt, reviewedAt, reviewedBy, revisionCount, revisionNotes, completedAt, releasedAt, deliveredAt, deliveredTo
   createdAt          DateTime            @default(now())
   updatedAt          DateTime            @updatedAt
   billId             String?

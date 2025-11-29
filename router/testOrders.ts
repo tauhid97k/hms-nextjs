@@ -7,12 +7,13 @@ import { protectedOS } from "./context";
 /**
  * Create test orders from a prescription
  * This is used by receptionist/accountant to order tests recommended by doctor
+ * Now includes payment processing in the same transaction
  */
 export const createTestOrdersFromPrescription = protectedOS
   .route({
     method: "POST",
     path: "/test-orders/from-prescription",
-    summary: "Create test orders from prescription",
+    summary: "Create test orders from prescription with optional payment",
   })
   .input(
     object({
@@ -20,6 +21,8 @@ export const createTestOrdersFromPrescription = protectedOS
       testIds: array(string().required())
         .min(1, "At least one test must be selected")
         .required("Test IDs are required"),
+      // Payment method - required only if marking as paid
+      paymentMethod: string().optional(),
     }),
   )
   .handler(async ({ input, context }) => {
@@ -76,6 +79,12 @@ export const createTestOrdersFromPrescription = protectedOS
       0,
     );
 
+    // Determine bill status based on payment method presence
+    const hasPayment = !!input.paymentMethod;
+    const billStatus = hasPayment ? "PAID" : "PENDING";
+    const paidAmount = hasPayment ? totalAmount : 0;
+    const dueAmount = hasPayment ? 0 : totalAmount;
+
     // Create test orders and bill in a transaction
     const result = await prisma.$transaction(async (tx) => {
       // Generate bill number
@@ -88,9 +97,9 @@ export const createTestOrdersFromPrescription = protectedOS
           billableType: "TEST",
           billableId: prescription.id, // Link to prescription
           totalAmount,
-          dueAmount: totalAmount,
-          paidAmount: 0,
-          status: "PENDING",
+          dueAmount,
+          paidAmount,
+          status: billStatus,
           billingDate: new Date(),
           initiatedBy: context.user.id,
         },
@@ -159,10 +168,26 @@ export const createTestOrdersFromPrescription = protectedOS
         });
       }
 
+      // Create payment record if payment method provided
+      let payment = null;
+      if (hasPayment) {
+        payment = await tx.payments.create({
+          data: {
+            billId: bill.id,
+            amount: totalAmount,
+            paymentMethod: input.paymentMethod!,
+            initiatedBy: context.user.id,
+            status: "success",
+            paymentDate: new Date(),
+          },
+        });
+      }
+
       return {
         bill,
         billItems,
         testOrders,
+        payment,
         orderedCount: testOrders.length,
       };
     });
@@ -210,6 +235,7 @@ export const getTestOrders = protectedOS
       status: string().optional(),
       appointmentId: string().optional(),
       search: string().optional(),
+      labId: string().optional(),
     }),
   )
   .handler(async ({ input }) => {
@@ -225,6 +251,42 @@ export const getTestOrders = protectedOS
 
     if (input.appointmentId) {
       where.appointmentId = input.appointmentId;
+    }
+
+    if (input.labId) {
+      where.testType = {
+        labId: input.labId,
+      };
+    }
+
+    // Search by patient name, patient ID, or test name
+    if (input.search) {
+      where.OR = [
+        {
+          appointment: {
+            patient: {
+              name: { contains: input.search, mode: "insensitive" },
+            },
+          },
+        },
+        {
+          appointment: {
+            patient: {
+              patientId: { contains: input.search, mode: "insensitive" },
+            },
+          },
+        },
+        {
+          testType: {
+            name: { contains: input.search, mode: "insensitive" },
+          },
+        },
+        {
+          prescription: {
+            prescriptionId: { contains: input.search, mode: "insensitive" },
+          },
+        },
+      ];
     }
 
     const [testOrders, total] = await prisma.$transaction([
@@ -485,14 +547,65 @@ export const updateTestOrderStatus = protectedOS
     object({
       id: string().required(),
       status: string()
-        .oneOf(["ORDERED", "IN_PROGRESS", "COMPLETED", "CANCELLED"])
+        .oneOf([
+          "ORDERED",
+          "IN_PROGRESS",
+          "IN_REVIEW",
+          "NEEDS_REVISION",
+          "COMPLETED",
+          "RELEASED",
+          "DELIVERED",
+          "CANCELLED",
+        ])
         .required(),
     }),
   )
-  .handler(async ({ input }) => {
+  .handler(async ({ input, context }) => {
+    // Get current test order to update meta
+    const current = await prisma.test_orders.findUnique({
+      where: { id: input.id },
+    });
+
+    if (!current) {
+      throw new Error("Test order not found");
+    }
+
+    // Build meta updates based on status transition
+    const currentMeta = (current.meta as Record<string, unknown>) || {};
+    const now = new Date().toISOString();
+    const userId = context.user?.id;
+
+    const metaUpdates: Record<string, unknown> = { ...currentMeta };
+
+    switch (input.status) {
+      case "IN_REVIEW":
+        metaUpdates.submittedAt = now;
+        break;
+      case "NEEDS_REVISION":
+        metaUpdates.reviewedAt = now;
+        metaUpdates.reviewedBy = userId;
+        metaUpdates.revisionCount =
+          ((currentMeta.revisionCount as number) || 0) + 1;
+        break;
+      case "COMPLETED":
+        metaUpdates.reviewedAt = now;
+        metaUpdates.reviewedBy = userId;
+        metaUpdates.completedAt = now;
+        break;
+      case "RELEASED":
+        metaUpdates.releasedAt = now;
+        break;
+      case "DELIVERED":
+        metaUpdates.deliveredAt = now;
+        break;
+    }
+
     const testOrder = await prisma.test_orders.update({
       where: { id: input.id },
-      data: { status: input.status },
+      data: {
+        status: input.status,
+        meta: metaUpdates as Prisma.InputJsonValue,
+      },
     });
 
     return testOrder;
@@ -585,4 +698,271 @@ export const deleteTestOrder = protectedOS
     });
 
     return { success: true };
+  });
+
+/**
+ * Get test orders grouped by prescription (for new table design)
+ * Each row represents a prescription with all its orders consolidated
+ */
+export const getTestOrdersGroupedByPrescription = protectedOS
+  .route({
+    method: "GET",
+    path: "/test-orders/grouped-by-prescription",
+    summary: "Get test orders grouped by prescription",
+  })
+  .input(
+    object({
+      page: string().default("1"),
+      limit: string().default("10"),
+      status: string().optional(), // Filter by payment status
+      search: string().optional(),
+    }),
+  )
+  .handler(async ({ input }) => {
+    const page = parseInt(input.page);
+    const limit = Math.min(parseInt(input.limit), 100);
+    const skip = (page - 1) * limit;
+
+    // First, get all prescriptions that have test orders
+    const prescriptionsWithOrders = await prisma.prescriptions.findMany({
+      where: {
+        testOrders: { some: {} },
+        ...(input.search
+          ? {
+              OR: [
+                {
+                  prescriptionId: {
+                    contains: input.search,
+                    mode: "insensitive",
+                  },
+                },
+                {
+                  appointment: {
+                    patient: {
+                      name: { contains: input.search, mode: "insensitive" },
+                    },
+                  },
+                },
+                {
+                  appointment: {
+                    patient: {
+                      patientId: {
+                        contains: input.search,
+                        mode: "insensitive",
+                      },
+                    },
+                  },
+                },
+              ],
+            }
+          : {}),
+      },
+      include: {
+        appointment: {
+          include: {
+            patient: {
+              select: { id: true, patientId: true, name: true },
+            },
+            doctor: {
+              include: { user: { select: { name: true } } },
+            },
+          },
+        },
+        testOrders: {
+          include: {
+            testType: true,
+            bill: true,
+          },
+          orderBy: { createdAt: "desc" },
+        },
+      },
+      orderBy: { createdAt: "desc" },
+    });
+
+    // Filter by payment status if provided
+    let filteredPrescriptions = prescriptionsWithOrders;
+    if (input.status) {
+      filteredPrescriptions = prescriptionsWithOrders.filter((p) => {
+        const bills = p.testOrders
+          .map((to) => to.bill)
+          .filter((b): b is NonNullable<typeof b> => b !== null);
+        const uniqueBills = [...new Map(bills.map((b) => [b.id, b])).values()];
+
+        if (input.status === "PAID") {
+          return uniqueBills.every((b) => b.status === "PAID");
+        } else if (input.status === "PENDING") {
+          return uniqueBills.some((b) => b.status !== "PAID");
+        }
+        return true;
+      });
+    }
+
+    const total = filteredPrescriptions.length;
+    const paginatedPrescriptions = filteredPrescriptions.slice(
+      skip,
+      skip + limit,
+    );
+
+    // Transform to grouped format
+    const groupedOrders = paginatedPrescriptions.map((prescription) => {
+      const bills = prescription.testOrders
+        .map((to) => to.bill)
+        .filter((b): b is NonNullable<typeof b> => b !== null);
+      const uniqueBills = [...new Map(bills.map((b) => [b.id, b])).values()];
+
+      const totalAmount = uniqueBills.reduce(
+        (sum, b) => sum + b.totalAmount,
+        0,
+      );
+      const paidAmount = uniqueBills.reduce((sum, b) => sum + b.paidAmount, 0);
+      const dueAmount = uniqueBills.reduce((sum, b) => sum + b.dueAmount, 0);
+
+      const paidCount = uniqueBills.filter((b) => b.status === "PAID").length;
+      const unpaidCount = uniqueBills.length - paidCount;
+
+      // Determine overall payment status
+      let paymentStatus: "PAID" | "PARTIAL" | "PENDING" = "PAID";
+      if (unpaidCount === uniqueBills.length) {
+        paymentStatus = "PENDING";
+      } else if (unpaidCount > 0) {
+        paymentStatus = "PARTIAL";
+      }
+
+      // Get last order date
+      const lastOrderDate = prescription.testOrders[0]?.createdAt || null;
+
+      return {
+        id: prescription.id,
+        prescriptionId: prescription.prescriptionId,
+        patient: prescription.appointment?.patient || null,
+        doctor: prescription.appointment?.doctor || null,
+        orderCount: uniqueBills.length,
+        testCount: prescription.testOrders.length,
+        lastOrderDate,
+        totalAmount,
+        paidAmount,
+        dueAmount,
+        paidCount,
+        unpaidCount,
+        paymentStatus,
+      };
+    });
+
+    return {
+      data: groupedOrders,
+      meta: {
+        page,
+        limit,
+        total,
+        totalPages: Math.ceil(total / limit),
+      },
+    };
+  });
+
+/**
+ * Get all orders (bills) for a specific prescription
+ * Used in View Orders modal
+ */
+export const getOrdersForPrescription = protectedOS
+  .route({
+    method: "GET",
+    path: "/test-orders/prescription/:prescriptionId/orders",
+    summary: "Get all orders for a prescription",
+  })
+  .input(string().required())
+  .handler(async ({ input: prescriptionId }) => {
+    const prescription = await prisma.prescriptions.findUnique({
+      where: { id: prescriptionId },
+      include: {
+        appointment: {
+          include: {
+            patient: {
+              select: { id: true, patientId: true, name: true, phone: true },
+            },
+            doctor: {
+              include: { user: { select: { name: true } } },
+            },
+          },
+        },
+        tests: {
+          include: { testType: true },
+        },
+      },
+    });
+
+    if (!prescription) {
+      throw new Error("Prescription not found");
+    }
+
+    // Get all bills for this prescription
+    const bills = await prisma.bills.findMany({
+      where: {
+        billableType: "TEST",
+        billableId: prescriptionId,
+      },
+      include: {
+        billItems: true,
+        payments: {
+          orderBy: { paymentDate: "desc" },
+        },
+        testOrders: {
+          include: {
+            testType: {
+              include: { lab: true },
+            },
+          },
+        },
+      },
+      orderBy: { createdAt: "desc" },
+    });
+
+    // Calculate totals
+    const totalAmount = bills.reduce((sum, b) => sum + b.totalAmount, 0);
+    const paidAmount = bills.reduce((sum, b) => sum + b.paidAmount, 0);
+    const dueAmount = bills.reduce((sum, b) => sum + b.dueAmount, 0);
+    const paidCount = bills.filter((b) => b.status === "PAID").length;
+    const unpaidCount = bills.length - paidCount;
+
+    // Get unpaid bill IDs for bulk payment
+    const unpaidBillIds = bills
+      .filter((b) => b.status !== "PAID")
+      .map((b) => b.id);
+
+    return {
+      prescription: {
+        id: prescription.id,
+        prescriptionId: prescription.prescriptionId,
+        patient: prescription.appointment?.patient || null,
+        doctor: prescription.appointment?.doctor || null,
+        totalTests: prescription.tests.length,
+        orderedTests: prescription.tests.filter((t) => t.status === "ORDERED")
+          .length,
+      },
+      bills: bills.map((bill) => ({
+        id: bill.id,
+        billNumber: bill.billNumber,
+        totalAmount: bill.totalAmount,
+        paidAmount: bill.paidAmount,
+        dueAmount: bill.dueAmount,
+        status: bill.status,
+        createdAt: bill.createdAt,
+        tests: bill.testOrders.map((to) => ({
+          id: to.id,
+          name: to.testType.name,
+          lab: to.testType.lab?.name || null,
+          price: to.testType.price || 0,
+          status: to.status,
+        })),
+        payments: bill.payments,
+      })),
+      summary: {
+        totalAmount,
+        paidAmount,
+        dueAmount,
+        orderCount: bills.length,
+        paidCount,
+        unpaidCount,
+        unpaidBillIds,
+      },
+    };
   });

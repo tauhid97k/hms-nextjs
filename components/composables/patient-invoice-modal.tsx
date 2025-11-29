@@ -23,7 +23,11 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import Spinner from "@/components/ui/spinner";
-import type { PaymentMethod } from "@/lib/dataTypes";
+import type {
+  BillableType,
+  BillWithContext,
+  PaymentMethod,
+} from "@/lib/dataTypes";
 import { client } from "@/lib/orpc";
 import { yupResolver } from "@hookform/resolvers/yup";
 import { createSafeClient } from "@orpc/client";
@@ -37,9 +41,6 @@ import { object, string } from "yup";
 
 const safeClient = createSafeClient(client);
 
-// Billable types enum matching backend
-export type BillableType = "APPOINTMENT" | "TEST" | "HOSPITALIZATION";
-
 // Payment schema
 const paymentSchema = object({
   paymentMethod: string().required("Payment method is required"),
@@ -47,46 +48,6 @@ const paymentSchema = object({
 
 type PaymentFormData = {
   paymentMethod: string;
-};
-
-// Bill with context type from getBillWithContext endpoint
-type BillWithContext = {
-  bill: {
-    id: string;
-    billNumber: string;
-    billableType: BillableType;
-    billableId: string;
-    totalAmount: number;
-    paidAmount: number;
-    dueAmount: number;
-    discount: number;
-    status: string;
-    billingDate: Date | string;
-    billItems: Array<{
-      id: string;
-      itemName: string;
-      quantity: number;
-      unitPrice: number;
-      total: number;
-    }>;
-    payments: Array<{
-      id: string;
-      amount: number;
-      paymentMethod: string;
-      paymentDate: Date | string;
-    }>;
-  };
-  context: {
-    patient: { id: string; patientId: string; name: string; phone: string };
-    doctor: { id: string; name: string } | null;
-    appointment: {
-      id: string;
-      appointmentDate: Date;
-      appointmentReason: string | null;
-    } | null;
-    referenceNumber: string;
-    referenceDate: Date | string;
-  };
 };
 
 type PatientInvoiceModalProps = {

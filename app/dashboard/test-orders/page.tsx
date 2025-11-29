@@ -13,7 +13,7 @@ export default async function TestOrdersPage(props: {
   const status = searchParams.status ? String(searchParams.status) : undefined;
 
   const [testOrders, paymentMethods] = await Promise.all([
-    client.testOrders.getGrouped({
+    client.testOrders.getGroupedByPrescription({
       page,
       limit,
       search,

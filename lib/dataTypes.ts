@@ -409,3 +409,46 @@ export type TestTableRow = TestType & {
     name: string;
   } | null;
 };
+
+// Billable types enum
+export type BillableType = "APPOINTMENT" | "TEST" | "HOSPITALIZATION";
+
+// Bill with Context (for invoice modals - from getBillWithContext endpoint)
+export type BillWithContext = {
+  bill: {
+    id: string;
+    billNumber: string;
+    billableType: BillableType;
+    billableId: string;
+    totalAmount: number;
+    paidAmount: number;
+    dueAmount: number;
+    discount: number;
+    status: string;
+    billingDate: Date | string;
+    billItems: Array<{
+      id: string;
+      itemName: string;
+      quantity: number;
+      unitPrice: number;
+      total: number;
+    }>;
+    payments: Array<{
+      id: string;
+      amount: number;
+      paymentMethod: string;
+      paymentDate: Date | string;
+    }>;
+  };
+  context: {
+    patient: { id: string; patientId: string; name: string; phone: string };
+    doctor: { id: string; name: string } | null;
+    appointment: {
+      id: string;
+      appointmentDate: Date;
+      appointmentReason: string | null;
+    } | null;
+    referenceNumber: string;
+    referenceDate: Date | string;
+  };
+};

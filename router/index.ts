@@ -57,7 +57,7 @@ import {
   updatePatient,
 } from "./patients";
 import { getPaymentMethods } from "./paymentMethods";
-import { createPayment } from "./payments";
+import { createBulkPayment, createPayment } from "./payments";
 import {
   createPrescription,
   deletePrescription,
@@ -80,10 +80,12 @@ import {
 import {
   createTestOrdersFromPrescription,
   deleteTestOrder,
+  getOrdersForPrescription,
   getTestOrders,
   getTestOrdersByBill,
   getTestOrdersByPrescription,
   getTestOrdersGroupedByBill,
+  getTestOrdersGroupedByPrescription,
   getTestOrderWithBill,
   updateTestOrderStatus,
 } from "./testOrders";
@@ -156,6 +158,7 @@ export const router = {
   },
   payments: {
     create: createPayment,
+    createBulk: createBulkPayment,
   },
   paymentMethods: {
     getAll: getPaymentMethods,
@@ -199,6 +202,8 @@ export const router = {
   testOrders: {
     getAll: getTestOrders,
     getGrouped: getTestOrdersGroupedByBill,
+    getGroupedByPrescription: getTestOrdersGroupedByPrescription,
+    getOrdersForPrescription: getOrdersForPrescription,
     getOne: getTestOrderWithBill,
     getByBill: getTestOrdersByBill,
     getByPrescription: getTestOrdersByPrescription,

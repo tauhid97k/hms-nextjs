@@ -1,7 +1,9 @@
 # 📋 PLAN 3: Future Enhancements
 
-**Last Updated:** November 26, 2025  
+**Last Updated:** November 30, 2025  
 **Status:** 📋 Planned
+
+> **Note:** Lab workflow and test results are now covered in `PLAN_4_TEST_WORKFLOW.md`.
 
 ---
 
@@ -9,14 +11,14 @@
 
 ### 1. Test Results & Lab Workflow
 
-**Estimated Time:** 1 week
+**Status:** Moved to `PLAN_4_TEST_WORKFLOW.md` (Phase 2 & 3)
 
-- [ ] Lab technician dashboard
-- [ ] Test result entry form
-- [ ] Result templates per test type
-- [ ] Result review workflow (technician → reviewer)
-- [ ] Result release to patient
-- [ ] Print test results
+See PLAN_4 for:
+
+- Lab technician workflow
+- Test status management (IN_PROGRESS → IN_REVIEW → COMPLETE)
+- Lab head review dashboard
+- Report generation and delivery
 
 ### 2. Print Invoice Functionality
 
@@ -157,4 +159,5 @@ The `test_results` table already exists with:
 
 ---
 
-**Previous:** See `PLAN_2_TEST_ORDERS.md` for test orders & billing implementation.
+**Previous:** See `PLAN_2_TEST_ORDERS.md` for test orders & billing implementation.  
+**Related:** See `PLAN_4_TEST_WORKFLOW.md` for lab workflow and report system.

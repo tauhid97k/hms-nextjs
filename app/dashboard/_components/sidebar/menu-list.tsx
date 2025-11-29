@@ -74,6 +74,12 @@ export const menuList: MenuItem[] = [
     url: "/dashboard/test-orders",
   },
   {
+    id: 16,
+    title: "Lab Tests",
+    icon: <LuFlaskConical className="icon" />,
+    url: "/dashboard/lab-tests",
+  },
+  {
     id: 6,
     title: "Bills",
     icon: <LuReceipt className="icon" />,
@@ -105,7 +111,7 @@ export const menuList: MenuItem[] = [
   },
   {
     id: 11,
-    title: "Tests",
+    title: "Test Catalog",
     icon: <LuFlaskConical className="icon" />,
     url: "/dashboard/tests",
   },

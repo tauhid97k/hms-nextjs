@@ -14,11 +14,20 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Field, FieldLabel, FieldSet } from "@/components/ui/field";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import Spinner from "@/components/ui/spinner";
+import type { PaymentMethod } from "@/lib/dataTypes";
 import { formatDate } from "@/lib/date-format";
 import { client } from "@/lib/orpc";
 import { createSafeClient } from "@orpc/client";
-import { CircleAlert } from "lucide-react";
+import { CircleAlert, Printer } from "lucide-react";
+import { LuCheck } from "react-icons/lu";
 import { useRouter } from "next/navigation";
 import { useCallback, useState } from "react";
 import { toast } from "sonner";
@@ -72,11 +81,13 @@ type PrescriptionWithTests = {
 type CreateTestOrderModalProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  paymentMethods: PaymentMethod[];
 };
 
 export function CreateTestOrderModal({
   open,
   onOpenChange,
+  paymentMethods,
 }: CreateTestOrderModalProps) {
   const router = useRouter();
   const [options, setOptions] = useState<AdvancedSelectOption[]>([]);
@@ -89,6 +100,10 @@ export function CreateTestOrderModal({
   const [isLoadingTests, setIsLoadingTests] = useState(false);
   const [selectedTestIds, setSelectedTestIds] = useState<string[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  
+  // Payment state
+  const [markAsPaid, setMarkAsPaid] = useState(true);
+  const [paymentMethod, setPaymentMethod] = useState("");
 
   // Debounced search function
   const searchPrescriptions = useDebounceCallback(async (search: string) => {
@@ -210,23 +225,38 @@ export function CreateTestOrderModal({
       .reduce((sum, t) => sum + (t.testType.price || 0), 0);
   };
 
-  // Handle submit
-  const handleSubmit = async () => {
+  // Handle submit (with optional print)
+  const handleSubmit = async (shouldPrint: boolean = false) => {
     if (!prescription || selectedTestIds.length === 0) return;
+
+    // Validate payment method if marked as paid
+    if (markAsPaid && !paymentMethod) {
+      toast.error("Please select a payment method");
+      return;
+    }
 
     setIsSubmitting(true);
 
     const { data, error } = await safeClient.testOrders.createFromPrescription({
       prescriptionId: prescription.id,
       testIds: selectedTestIds,
+      paymentMethod: markAsPaid ? paymentMethod : undefined,
     });
 
     if (error) {
       toast.error(error.message || "Failed to create test orders");
     } else if (data) {
+      const paymentStatus = markAsPaid ? " (Paid)" : " (Pending)";
       toast.success(
-        `Created ${data.orderedCount} test order(s). Bill: ${data.bill.billNumber}`,
+        `Created ${data.orderedCount} test order(s). Bill: ${data.bill.billNumber}${paymentStatus}`,
       );
+      
+      // TODO: Implement print logic when print system is ready
+      if (shouldPrint) {
+        // Print logic placeholder
+        console.log("Print invoice for bill:", data.bill.billNumber);
+      }
+      
       handleClose();
       router.refresh();
     }
@@ -240,6 +270,8 @@ export function CreateTestOrderModal({
     setSelectedPrescriptionId(null);
     setPrescription(null);
     setSelectedTestIds([]);
+    setMarkAsPaid(true);
+    setPaymentMethod("");
     onOpenChange(false);
   };
 
@@ -333,111 +365,182 @@ export function CreateTestOrderModal({
                 )}
 
                 {/* Tests List */}
-                {availableTests.length === 0 ? (
-                  <div className="flex h-[100px] items-center justify-center rounded-lg border bg-muted/30">
-                    <p className="text-muted-foreground">
-                      No available tests (all tests have been ordered)
-                    </p>
-                  </div>
-                ) : (
-                  <div className="space-y-2">
-                    {/* Header with Select All */}
-                    <div
-                      onClick={() => handleSelectAllChange(!isAllSelected)}
-                      className="flex cursor-pointer items-center gap-3 rounded-lg border bg-muted/50 p-3"
-                    >
-                      <Checkbox
-                        checked={isAllSelected}
-                        onClick={(e) => e.stopPropagation()}
-                        onCheckedChange={(checked) =>
-                          handleSelectAllChange(checked === true)
-                        }
-                      />
-                      <span className="font-medium">
-                        Select All ({availableTests.length} tests)
-                      </span>
-                    </div>
+                {(() => {
+                  const totalTests = prescription.tests.length;
+                  const orderedTests = prescription.tests.filter(
+                    (t) => t.status === "ORDERED",
+                  ).length;
 
-                    {/* Test Items */}
-                    {availableTests.map((test) => {
-                      const isSelected = selectedTestIds.includes(test.id);
-                      return (
-                        <div
-                          key={test.id}
-                          onClick={() => handleTestChange(test.id, !isSelected)}
-                          className={`flex cursor-pointer items-center justify-between rounded-lg border p-3 transition-colors hover:bg-muted/50 ${
-                            isSelected ? "border-primary bg-primary/5" : ""
-                          }`}
-                        >
-                          <div className="flex items-center gap-3">
-                            <Checkbox
-                              checked={isSelected}
-                              onClick={(e) => e.stopPropagation()}
-                              onCheckedChange={(checked) =>
-                                handleTestChange(test.id, checked === true)
-                              }
-                            />
-                            <div>
-                              <div className="flex items-center gap-2">
-                                <span className="font-medium">
-                                  {test.testType.name}
-                                </span>
-                                {test.isOptional && (
-                                  <Badge variant="outline" className="text-xs">
-                                    Optional
-                                  </Badge>
-                                )}
-                                {test.status === "DECLINED" && (
-                                  <Badge variant="outline" className="text-xs">
-                                    Previously Skipped
-                                  </Badge>
-                                )}
-                              </div>
-                              {test.notes && (
-                                <p className="text-sm text-muted-foreground">
-                                  {test.notes}
-                                </p>
-                              )}
-                            </div>
-                          </div>
-                          <span className="font-medium">
-                            ৳{test.testType.price || 0}
+                  return availableTests.length === 0 ? (
+                    <div className="flex h-[100px] items-center justify-center rounded-lg border bg-muted/30">
+                      <p className="text-muted-foreground">
+                        No available tests (all tests have been ordered)
+                      </p>
+                    </div>
+                  ) : (
+                    <div className="overflow-hidden rounded-lg border bg-muted/20">
+                      {/* Select All Header */}
+                      <div
+                        onClick={() => handleSelectAllChange(!isAllSelected)}
+                        className="flex cursor-pointer items-center justify-between border-b bg-muted/50 px-4 py-3"
+                      >
+                        <div className="flex items-center gap-3">
+                          <Checkbox
+                            checked={isAllSelected}
+                            onClick={(e) => e.stopPropagation()}
+                            onCheckedChange={(checked) =>
+                              handleSelectAllChange(checked === true)
+                            }
+                          />
+                          <span className="text-sm font-semibold">Select All</span>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          {orderedTests > 0 && (
+                            <Badge variant="success" className="gap-1">
+                              <LuCheck className="h-3 w-3" />
+                              {orderedTests}/{totalTests}
+                            </Badge>
+                          )}
+                          <span className="text-sm text-muted-foreground">
+                            {availableTests.length} available
                           </span>
                         </div>
-                      );
-                    })}
+                      </div>
+
+                    {/* Test Items */}
+                    <div className="divide-y">
+                      {availableTests.map((test) => {
+                        const isSelected = selectedTestIds.includes(test.id);
+                        return (
+                          <div
+                            key={test.id}
+                            onClick={() => handleTestChange(test.id, !isSelected)}
+                            className={`flex cursor-pointer items-center justify-between px-4 py-3 transition-colors hover:bg-muted/30 ${
+                              isSelected ? "bg-primary/5" : ""
+                            }`}
+                          >
+                            <div className="flex items-center gap-3">
+                              <Checkbox
+                                checked={isSelected}
+                                onClick={(e) => e.stopPropagation()}
+                                onCheckedChange={(checked) =>
+                                  handleTestChange(test.id, checked === true)
+                                }
+                              />
+                              <div>
+                                <div className="flex items-center gap-2">
+                                  <span className="font-medium">
+                                    {test.testType.name}
+                                  </span>
+                                  {test.isOptional && (
+                                    <Badge variant="outline" className="text-xs">
+                                      Optional
+                                    </Badge>
+                                  )}
+                                  {test.status === "DECLINED" && (
+                                    <Badge variant="outline" className="text-xs">
+                                      Previously Skipped
+                                    </Badge>
+                                  )}
+                                </div>
+                                {test.notes && (
+                                  <p className="text-sm text-muted-foreground">
+                                    {test.notes}
+                                  </p>
+                                )}
+                              </div>
+                            </div>
+                            <span className="font-medium">
+                              ৳{test.testType.price || 0}
+                            </span>
+                          </div>
+                        );
+                      })}
+                    </div>
                   </div>
-                )}
+                  );
+                })()}
               </div>
             ) : null}
           </div>
 
-          {/* Summary & Actions */}
-          <div className="flex items-center justify-between pt-2">
-            <div>
-              {prescription && availableTests.length > 0 && (
-                <>
+          {/* Payment Section - Only show when tests are selected */}
+          {prescription && selectedTestIds.length > 0 && (
+            <div className="space-y-3 rounded-lg border bg-muted/30 p-4">
+              <div className="flex items-center justify-between">
+                <h3 className="text-sm font-semibold">Payment</h3>
+                <div className="text-right">
                   <p className="text-sm text-muted-foreground">
-                    Selected: {selectedTestIds.length} test(s)
+                    {selectedTestIds.length} test(s) selected
                   </p>
-                  <p className="text-lg font-semibold">
-                    Total: ৳{calculateTotal().toLocaleString()}
+                  <p className="text-lg font-bold">
+                    ৳{calculateTotal().toLocaleString()}
                   </p>
-                </>
-              )}
+                </div>
+              </div>
+
+              <div className="space-y-3">
+                {/* Payment Method Select */}
+                <Select
+                  value={paymentMethod}
+                  onValueChange={setPaymentMethod}
+                  disabled={!markAsPaid}
+                >
+                  <SelectTrigger className="w-full">
+                    <SelectValue placeholder="Select payment method" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {paymentMethods.map((method) => (
+                      <SelectItem key={method.id} value={method.name}>
+                        {method.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+
+                {/* Mark as Paid Checkbox - Below select */}
+                <div
+                  onClick={() => setMarkAsPaid(!markAsPaid)}
+                  className="flex cursor-pointer items-center gap-2"
+                >
+                  <Checkbox
+                    checked={markAsPaid}
+                    onCheckedChange={(checked) => setMarkAsPaid(checked === true)}
+                    onClick={(e) => e.stopPropagation()}
+                  />
+                  <span className="text-sm font-medium">Mark as Paid</span>
+                </div>
+
+                {!markAsPaid && (
+                  <p className="text-xs text-muted-foreground">
+                    Bill will be created with PENDING status. Payment can be collected later from the Invoice.
+                  </p>
+                )}
+              </div>
             </div>
-            <div className="flex items-center gap-4">
-              <Button type="button" variant="outline" onClick={handleClose}>
-                Cancel
-              </Button>
-              <Button
-                onClick={handleSubmit}
-                disabled={selectedTestIds.length === 0}
-                isLoading={isSubmitting}
-              >
-                Create Order
-              </Button>
-            </div>
+          )}
+
+          {/* Actions */}
+          <div className="flex items-center justify-end gap-3 pt-2">
+            <Button type="button" variant="outline" onClick={handleClose}>
+              Cancel
+            </Button>
+            <Button
+              onClick={() => handleSubmit(false)}
+              disabled={selectedTestIds.length === 0}
+              isLoading={isSubmitting}
+            >
+              Create Order
+            </Button>
+            <Button
+              onClick={() => handleSubmit(true)}
+              disabled={selectedTestIds.length === 0}
+              isLoading={isSubmitting}
+              variant="secondary"
+            >
+              <Printer className="mr-1 h-4 w-4" />
+              Create & Print
+            </Button>
           </div>
         </FieldSet>
       </DialogContent>

@@ -1,7 +1,9 @@
 # 📋 PLAN 2: Test Orders & Polymorphic Billing
 
-**Last Updated:** November 26, 2025  
-**Status:** ✅ Completed
+**Last Updated:** November 30, 2025  
+**Status:** ✅ Completed (Foundation)
+
+> **Note:** This plan covers the foundation. See `PLAN_4_TEST_WORKFLOW.md` for UX improvements and lab workflow.
 
 ---
 
@@ -313,4 +315,5 @@ The `getGrouped` endpoint returns test orders grouped by bill with:
 ---
 
 **Previous:** See `PLAN_1_COMPLETED.md` for completed features.  
-**Next:** See `PLAN_3_FUTURE.md` for future enhancements.
+**Next:** See `PLAN_4_TEST_WORKFLOW.md` for UX improvements and lab workflow.  
+**Also:** See `PLAN_3_FUTURE.md` for other future enhancements.

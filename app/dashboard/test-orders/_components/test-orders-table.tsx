@@ -1,6 +1,5 @@
 "use client";
 
-import { PatientInvoiceModal } from "@/components/composables/patient-invoice-modal";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { DataTable } from "@/components/ui/data-table";
@@ -17,37 +16,43 @@ import { formatDate } from "@/lib/date-format";
 import { ColumnDef } from "@tanstack/react-table";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
-import { LuEllipsisVertical, LuEye, LuFileText, LuPlus } from "react-icons/lu";
+import {
+  LuClipboardList,
+  LuEllipsisVertical,
+  LuFileText,
+  LuPlus,
+} from "react-icons/lu";
 import { useDebounceCallback } from "usehooks-ts";
 import { CreateTestOrderModal } from "./create-test-order-modal";
-import { ViewTestOrderDetailsModal } from "./view-test-order-details-modal";
+import { TestStatusModal } from "./test-status-modal";
+import { ViewOrdersModal } from "./view-orders-modal";
 
-// Grouped test order type (by bill)
-type GroupedTestOrder = {
-  id: string; // bill id
-  billNumber: string;
-  billableId: string; // internal prescription ID for invoice
+// Grouped test order type (by prescription)
+type GroupedByPrescription = {
+  id: string; // prescription internal id
   prescriptionId: string | null; // human-readable prescription ID
   patient: {
     id: string;
     patientId: string;
     name: string;
-  };
+  } | null;
   doctor: {
     id: string;
     user: { name: string };
   } | null;
+  orderCount: number;
   testCount: number;
-  tests: string[];
+  lastOrderDate: Date | string | null;
   totalAmount: number;
   paidAmount: number;
   dueAmount: number;
-  status: string;
-  createdAt: Date | string;
+  paidCount: number;
+  unpaidCount: number;
+  paymentStatus: "PAID" | "PARTIAL" | "PENDING";
 };
 
 interface TestOrdersTableProps {
-  initialData: PaginatedData<GroupedTestOrder>;
+  initialData: PaginatedData<GroupedByPrescription>;
   paymentMethods: PaymentMethod[];
 }
 
@@ -70,11 +75,9 @@ export function TestOrdersTable({
     searchParams.get("search") || "",
   );
   const [createModalOpen, setCreateModalOpen] = useState(false);
-  const [viewDetailsModalOpen, setViewDetailsModalOpen] = useState(false);
-  const [invoiceModalOpen, setInvoiceModalOpen] = useState(false);
-  const [selectedBillId, setSelectedBillId] = useState<string>("");
-  const [selectedBillIdForInvoice, setSelectedBillIdForInvoice] =
-    useState<string>("");
+  const [viewOrdersModalOpen, setViewOrdersModalOpen] = useState(false);
+  const [testStatusModalOpen, setTestStatusModalOpen] = useState(false);
+  const [selectedPrescriptionId, setSelectedPrescriptionId] = useState<string>("");
 
   const params = new URLSearchParams(searchParams.toString());
 
@@ -103,40 +106,64 @@ export function TestOrdersTable({
     router.push(`?${params.toString()}`, { scroll: false });
   };
 
-  const columns: ColumnDef<GroupedTestOrder>[] = [
+  const columns: ColumnDef<GroupedByPrescription>[] = [
     {
-      accessorKey: "billNumber",
-      header: "Order #",
+      accessorKey: "prescriptionId",
+      header: "Prescription ID",
+      cell: ({ row }) => (
+        <span className="font-mono text-sm">{row.original.prescriptionId}</span>
+      ),
     },
     {
       accessorKey: "patient.name",
       header: "Patient",
       cell: ({ row }) => (
         <div className="space-y-0.5">
-          <p className="font-medium">{row.original.patient.name}</p>
+          <p className="font-medium">{row.original.patient?.name || "—"}</p>
           <p className="text-sm text-muted-foreground">
-            {row.original.patient.patientId}
+            {row.original.patient?.patientId || ""}
           </p>
         </div>
       ),
     },
     {
-      accessorKey: "prescriptionId",
-      header: "Prescription",
-    },
-    {
-      accessorKey: "testCount",
-      header: "Tests",
+      accessorKey: "orderCount",
+      header: "Orders",
       cell: ({ row }) => (
-        <Badge variant="secondary">{row.original.testCount}</Badge>
+        <Badge variant="secondary">
+          {row.original.orderCount} order{row.original.orderCount !== 1 ? "s" : ""}
+        </Badge>
       ),
     },
     {
-      accessorKey: "doctor.user.name",
-      header: "Doctor",
+      accessorKey: "lastOrderDate",
+      header: "Last Order",
       cell: ({ row }) => (
-        <p className="text-sm">{row.original.doctor?.user.name || "—"}</p>
+        <p className="text-sm">
+          {row.original.lastOrderDate
+            ? formatDate(row.original.lastOrderDate)
+            : "—"}
+        </p>
       ),
+    },
+    {
+      accessorKey: "paymentStatus",
+      header: "Payment",
+      cell: ({ row }) => {
+        const { paymentStatus, paidCount, orderCount } = row.original;
+        return (
+          <div className="space-y-1">
+            <Badge variant={statusVariants[paymentStatus] || "secondary"}>
+              {paymentStatus}
+            </Badge>
+            {orderCount > 1 && (
+              <p className="text-xs text-muted-foreground">
+                {paidCount}/{orderCount} paid
+              </p>
+            )}
+          </div>
+        );
+      },
     },
     {
       accessorKey: "totalAmount",
@@ -145,7 +172,7 @@ export function TestOrdersTable({
         <div className="space-y-0.5 text-sm">
           <p className="font-medium">৳{row.original.totalAmount.toFixed(2)}</p>
           {row.original.dueAmount > 0 && (
-            <p className="text-sm text-destructive-foreground">
+            <p className="text-destructive-foreground">
               Due: ৳{row.original.dueAmount.toFixed(2)}
             </p>
           )}
@@ -153,30 +180,14 @@ export function TestOrdersTable({
       ),
     },
     {
-      accessorKey: "status",
-      header: "Status",
-      cell: ({ row }) => (
-        <Badge variant={statusVariants[row.original.status] || "secondary"}>
-          {row.original.status}
-        </Badge>
-      ),
-    },
-    {
-      accessorKey: "createdAt",
-      header: "Date",
-      cell: ({ row }) => (
-        <p className="text-sm">{formatDate(row.original.createdAt)}</p>
-      ),
-    },
-    {
       id: "actions",
       cell: ({ row }) => {
-        const order = row.original;
+        const prescription = row.original;
 
         return (
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="ghost" className="size-8 p-0">
+              <Button variant="ghost" className="size-8 p-0" suppressHydrationWarning>
                 <span className="sr-only">Open menu</span>
                 <LuEllipsisVertical className="size-4" />
               </Button>
@@ -184,21 +195,21 @@ export function TestOrdersTable({
             <DropdownMenuContent align="end">
               <DropdownMenuItem
                 onClick={() => {
-                  setSelectedBillId(order.id);
-                  setViewDetailsModalOpen(true);
+                  setSelectedPrescriptionId(prescription.id);
+                  setViewOrdersModalOpen(true);
                 }}
               >
-                <LuEye />
-                View
+                <LuFileText className="h-4 w-4" />
+                View Orders
               </DropdownMenuItem>
               <DropdownMenuItem
                 onClick={() => {
-                  setSelectedBillIdForInvoice(order.id);
-                  setInvoiceModalOpen(true);
+                  setSelectedPrescriptionId(prescription.id);
+                  setTestStatusModalOpen(true);
                 }}
               >
-                <LuFileText />
-                Invoice
+                <LuClipboardList className="h-4 w-4" />
+                Status
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
@@ -239,21 +250,22 @@ export function TestOrdersTable({
       <CreateTestOrderModal
         open={createModalOpen}
         onOpenChange={setCreateModalOpen}
-      />
-
-      {/* View Test Order Details Modal */}
-      <ViewTestOrderDetailsModal
-        billId={selectedBillId}
-        open={viewDetailsModalOpen}
-        onOpenChange={setViewDetailsModalOpen}
-      />
-
-      {/* Invoice Modal */}
-      <PatientInvoiceModal
-        billId={selectedBillIdForInvoice}
         paymentMethods={paymentMethods}
-        open={invoiceModalOpen}
-        onOpenChange={setInvoiceModalOpen}
+      />
+
+      {/* View Orders Modal */}
+      <ViewOrdersModal
+        prescriptionId={selectedPrescriptionId}
+        paymentMethods={paymentMethods}
+        open={viewOrdersModalOpen}
+        onOpenChange={setViewOrdersModalOpen}
+      />
+
+      {/* Test Status Modal */}
+      <TestStatusModal
+        prescriptionId={selectedPrescriptionId}
+        open={testStatusModalOpen}
+        onOpenChange={setTestStatusModalOpen}
       />
     </>
   );
