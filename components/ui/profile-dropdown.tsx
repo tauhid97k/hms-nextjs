@@ -1,12 +1,5 @@
 "use client";
 
-import Link from "next/link";
-import {
-  LuChevronDown,
-  LuLayoutGrid,
-  LuLogOut,
-  LuUserRound,
-} from "react-icons/lu";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { buttonVariants } from "@/components/ui/button";
 import {
@@ -16,6 +9,13 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown";
 import { cn } from "@/lib/utils";
+import Link from "next/link";
+import {
+  LuChevronDown,
+  LuLayoutGrid,
+  LuLogOut,
+  LuUserRound,
+} from "react-icons/lu";
 
 const ProfileDropdown = () => {
   return (

@@ -1,8 +1,8 @@
 "use client";
 
-import { LuMenu } from "react-icons/lu";
 import { Button } from "@/components/ui/button";
 import { useSidebar } from "@/providers/sidebar-provider";
+import { LuMenu } from "react-icons/lu";
 
 const SidebarToggle = () => {
   const { toggleSidebar } = useSidebar();

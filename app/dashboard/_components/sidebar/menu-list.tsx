@@ -2,6 +2,7 @@ import {
   LuBuilding2,
   LuClipboardList,
   LuClock,
+  LuFileSpreadsheet,
   LuFileText,
   LuFlaskConical,
   LuGraduationCap,
@@ -114,6 +115,12 @@ export const menuList: MenuItem[] = [
     title: "Test Catalog",
     icon: <LuFlaskConical className="icon" />,
     url: "/dashboard/tests",
+  },
+  {
+    id: 17,
+    title: "Test Templates",
+    icon: <LuFileSpreadsheet className="icon" />,
+    url: "/dashboard/test-templates",
   },
   {
     id: 14,

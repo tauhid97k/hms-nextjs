@@ -529,13 +529,12 @@ model test_types {
   labId             String?
   code              String               @unique
   price             Float
-  templateId        String?
   description       String?
   isActive          Boolean              @default(true)
   createdAt         DateTime             @default(now())
   updatedAt         DateTime             @updatedAt
   lab               labs?                @relation(fields: [labId], references: [id])
-  template          test_templates?      @relation(fields: [templateId], references: [id])
+  templates         test_templates[]
   testOrders        test_orders[]
   prescriptionTests prescription_tests[]
 
@@ -545,16 +544,20 @@ model test_types {
 }
 
 model test_templates {
-  id          String       @id @default(ulid())
-  name        String       @unique
-  description String?
-  fields      Json
-  isActive    Boolean      @default(true)
-  createdAt   DateTime     @default(now())
-  updatedAt   DateTime     @updatedAt
-  testTypes   test_types[]
+  id          String         @id @default(ulid())
+  testTypeId  String
+  name        String // "CBC Standard", "CBC Detailed"
+  content     Json // Template structure: { sections: [...] }
+  isDefault   Boolean        @default(false)
+  isActive    Boolean        @default(true)
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+  testType    test_types     @relation(fields: [testTypeId], references: [id])
+  testResults test_results[]
 
+  @@index([testTypeId])
   @@index([isActive])
+  @@index([testTypeId, isDefault])
 }
 
 model test_orders {
@@ -590,23 +593,26 @@ model test_orders {
 }
 
 model test_results {
-  id              String      @id @default(ulid())
-  testOrderId     String      @unique
+  id              String         @id @default(ulid())
+  testOrderId     String         @unique
+  templateId      String // Which template was used
   initiatedBy     String
   resultData      Json
-  status          TestStatus  @default(IN_PROGRESS)
+  status          TestStatus     @default(IN_PROGRESS)
   reviewedBy      String?
   reviewNotes     String?
   completedAt     DateTime?
   releasedAt      DateTime?
   deliveredAt     DateTime?
   deliveredTo     String?
-  createdAt       DateTime    @default(now())
-  updatedAt       DateTime    @updatedAt
-  testOrder       test_orders @relation(fields: [testOrderId], references: [id])
-  initiatedByUser users       @relation("InitiatedTestResults", fields: [initiatedBy], references: [id])
-  reviewedByUser  users?      @relation("ReviewedTestResults", fields: [reviewedBy], references: [id])
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+  testOrder       test_orders    @relation(fields: [testOrderId], references: [id])
+  template        test_templates @relation(fields: [templateId], references: [id])
+  initiatedByUser users          @relation("InitiatedTestResults", fields: [initiatedBy], references: [id])
+  reviewedByUser  users?         @relation("ReviewedTestResults", fields: [reviewedBy], references: [id])
 
+  @@index([templateId])
   @@index([status, completedAt])
   @@index([initiatedBy])
   @@index([reviewedBy])

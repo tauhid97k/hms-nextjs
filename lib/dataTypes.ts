@@ -452,3 +452,84 @@ export type BillWithContext = {
     referenceDate: Date | string;
   };
 };
+
+// ============================================
+// Test Template Types
+// ============================================
+
+// Column definition for table sections
+export type TemplateColumn = {
+  id: string;
+  key: string; // "parameter", "result", "unit", "range"
+  label: string; // "Parameter", "Result", "Unit", "Normal Range"
+  width?: string; // "40%", "20%", etc.
+  editable: boolean; // Only "result" column is typically editable
+};
+
+// Row definition for table sections
+export type TemplateRow = {
+  id: string;
+  cells: Record<string, string>; // { parameter: "Hemoglobin", unit: "g/dL", range: "12-16" }
+};
+
+// Table section - for parameter tables
+export type TableSection = {
+  type: "table";
+  id: string;
+  title?: string; // "Hematology", "Differential Count"
+  columns: TemplateColumn[];
+  rows: TemplateRow[];
+};
+
+// Text section - for remarks, comments, etc.
+export type TextSection = {
+  type: "text";
+  id: string;
+  label: string; // "Remarks", "Doctor's Comments"
+  placeholder?: string;
+  rows?: number; // textarea rows
+};
+
+// Union type for all section types
+export type TemplateSection = TableSection | TextSection;
+
+// The complete template content structure
+export type TemplateContent = {
+  sections: TemplateSection[];
+};
+
+// Test Template (from database)
+export type TestTemplate = {
+  id: string;
+  testTypeId: string;
+  name: string;
+  content: TemplateContent;
+  isDefault: boolean;
+  isActive: boolean;
+  createdAt: string | Date;
+  updatedAt: string | Date;
+  testType?: {
+    id: string;
+    name: string;
+    code: string;
+  };
+};
+
+// Test Template with count (for grouped view)
+export type TestTypeWithTemplates = {
+  id: string;
+  name: string;
+  code: string;
+  labId: string | null;
+  lab?: { id: string; name: string } | null;
+  templateCount: number;
+  defaultTemplate: string | null; // Name of default template
+  templates: TestTemplate[];
+};
+
+// Result data structure (filled values)
+export type TemplateResultData = {
+  [sectionId: string]: {
+    [rowIdOrFieldId: string]: string;
+  };
+};

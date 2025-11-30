@@ -1,9 +1,9 @@
-import Image from "next/image";
-import Link from "next/link";
 import ProfileDropdown from "@/components/ui/profile-dropdown";
 import { ThemeSwitcher } from "@/components/ui/theme-switcher";
+import Image from "next/image";
+import Link from "next/link";
 
-const Navbar = async () => {
+const Navbar = () => {
   return (
     <nav className="h-16 border-b border-border bg-white py-3 dark:bg-card">
       <div className="container flex items-center justify-between gap-4">

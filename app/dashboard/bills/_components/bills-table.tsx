@@ -118,15 +118,6 @@ export function BillsTable({ initialData }: BillsTableProps) {
       ),
     },
     {
-      accessorKey: "billableId",
-      header: "Reference",
-      cell: ({ row }) => (
-        <div className="font-mono text-sm text-muted-foreground">
-          {row.original.billableId?.slice(0, 8) || "—"}...
-        </div>
-      ),
-    },
-    {
       accessorKey: "billableType",
       header: "Type",
       cell: ({ row }) => (
@@ -171,7 +162,7 @@ export function BillsTable({ initialData }: BillsTableProps) {
       accessorKey: "dueAmount",
       header: "Due",
       cell: ({ row }) => (
-        <div className="text-sm font-medium text-destructive">
+        <div className="text-sm font-medium text-destructive-foreground">
           ${row.original.dueAmount.toFixed(2)}
         </div>
       ),
@@ -360,7 +351,7 @@ export function BillsTable({ initialData }: BillsTableProps) {
                         <td colSpan={3} className="p-3 text-right">
                           Discount
                         </td>
-                        <td className="p-3 text-right text-destructive">
+                        <td className="p-3 text-right text-destructive-foreground">
                           -${selectedBill.discount.toFixed(2)}
                         </td>
                       </tr>
@@ -385,7 +376,7 @@ export function BillsTable({ initialData }: BillsTableProps) {
                       <td colSpan={3} className="p-3 text-right font-semibold">
                         Due
                       </td>
-                      <td className="p-3 text-right font-semibold text-destructive">
+                      <td className="p-3 text-right font-semibold text-destructive-foreground">
                         ${selectedBill.dueAmount.toFixed(2)}
                       </td>
                     </tr>

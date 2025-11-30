@@ -97,6 +97,18 @@ import {
   toggleTestStatus,
   updateTest,
 } from "./tests";
+import {
+  createTemplate,
+  deleteTemplate,
+  getActiveTemplates,
+  getDefaultTemplate,
+  getTemplate,
+  getTemplatesByTestType,
+  getTestTypesWithTemplates,
+  setDefaultTemplate,
+  toggleTemplateStatus,
+  updateTemplate,
+} from "./testTemplates";
 
 export const router = {
   categories: {
@@ -210,5 +222,17 @@ export const router = {
     createFromPrescription: createTestOrdersFromPrescription,
     updateStatus: updateTestOrderStatus,
     delete: deleteTestOrder,
+  },
+  testTemplates: {
+    getGrouped: getTestTypesWithTemplates,
+    getByTestType: getTemplatesByTestType,
+    getOne: getTemplate,
+    getDefault: getDefaultTemplate,
+    getActive: getActiveTemplates,
+    create: createTemplate,
+    update: updateTemplate,
+    setDefault: setDefaultTemplate,
+    toggleStatus: toggleTemplateStatus,
+    delete: deleteTemplate,
   },
 };
