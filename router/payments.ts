@@ -1,4 +1,5 @@
 import prisma from "@/lib/prisma";
+import { ORPCError } from "@orpc/server";
 import { array, number, object, string } from "yup";
 import { protectedOS } from "./context";
 
@@ -28,19 +29,19 @@ export const createPayment = protectedOS
     });
 
     if (!bill) {
-      throw new Error("Bill not found");
+      throw new ORPCError("NOT_FOUND", { message: "Bill not found" });
     }
 
     // Security check: Prevent payment on already paid bills
     if (bill.status === "PAID") {
-      throw new Error("Already Paid");
+      throw new ORPCError("BAD_REQUEST", { message: "Already Paid" });
     }
 
     // Validate payment amount
     if (input.amount > bill.dueAmount) {
-      throw new Error(
-        `Payment amount (${input.amount}) cannot exceed due amount (${bill.dueAmount})`,
-      );
+      throw new ORPCError("BAD_REQUEST", {
+        message: `Payment amount (${input.amount}) cannot exceed due amount (${bill.dueAmount})`,
+      });
     }
 
     // Transaction: Create payment + Update bill + Log event
@@ -109,15 +110,15 @@ export const createBulkPayment = protectedOS
     });
 
     if (bills.length !== input.billIds.length) {
-      throw new Error("Some bills not found");
+      throw new ORPCError("NOT_FOUND", { message: "Some bills not found" });
     }
 
     // Check all bills are unpaid
     const alreadyPaid = bills.filter((b) => b.status === "PAID");
     if (alreadyPaid.length > 0) {
-      throw new Error(
-        `Some bills are already paid: ${alreadyPaid.map((b) => b.billNumber).join(", ")}`,
-      );
+      throw new ORPCError("BAD_REQUEST", {
+        message: `Some bills are already paid: ${alreadyPaid.map((b) => b.billNumber).join(", ")}`,
+      });
     }
 
     // Calculate total due

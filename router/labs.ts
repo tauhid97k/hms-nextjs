@@ -2,6 +2,7 @@ import { getPaginationQuery } from "@/lib/pagination";
 import prisma from "@/lib/prisma";
 import { labSchema } from "@/schema/labSchema";
 import { paginationSchema } from "@/schema/paginationSchema";
+import { ORPCError } from "@orpc/server";
 import { object, string } from "yup";
 import { Prisma } from "../prisma/generated/client";
 import { os } from "./context";
@@ -85,7 +86,7 @@ export const getLab = os
     });
 
     if (!lab) {
-      throw new Error("Lab not found");
+      throw new ORPCError("NOT_FOUND", { message: "Lab not found" });
     }
 
     return lab;

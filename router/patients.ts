@@ -5,6 +5,7 @@ import {
   createPatientSchema,
   updatePatientSchema,
 } from "@/schema/patientSchema";
+import { ORPCError } from "@orpc/server";
 import { object, string } from "yup";
 import { BloodGroup, Gender, Prisma } from "../prisma/generated/client";
 import { os, protectedOS } from "./context";
@@ -157,7 +158,7 @@ export const getPatient = os
     });
 
     if (!patient) {
-      throw new Error("Patient not found");
+      throw new ORPCError("NOT_FOUND", { message: "Patient not found" });
     }
 
     return patient;
@@ -178,7 +179,9 @@ export const createPatient = protectedOS
     });
 
     if (existing) {
-      throw new Error("Patient with this phone number already exists");
+      throw new ORPCError("CONFLICT", {
+        message: "Patient with this phone number already exists",
+      });
     }
 
     // Generate patient ID
@@ -224,7 +227,7 @@ export const updatePatient = os
     });
 
     if (!existing) {
-      throw new Error("Patient not found");
+      throw new ORPCError("NOT_FOUND", { message: "Patient not found" });
     }
 
     // Check for phone conflicts with other patients
@@ -236,7 +239,9 @@ export const updatePatient = os
       });
 
       if (conflict) {
-        throw new Error("Patient with this phone number already exists");
+        throw new ORPCError("CONFLICT", {
+          message: "Patient with this phone number already exists",
+        });
       }
     }
 
@@ -272,7 +277,7 @@ export const deletePatient = os
     });
 
     if (!patient) {
-      throw new Error("Patient not found");
+      throw new ORPCError("NOT_FOUND", { message: "Patient not found" });
     }
 
     // Check if patient has any associations
@@ -282,9 +287,9 @@ export const deletePatient = os
       patient._count.documents;
 
     if (totalAssociations > 0) {
-      throw new Error(
-        `Cannot delete patient. Patient has ${totalAssociations} associated records (appointments, bills, or documents). Please remove them first or deactivate the patient instead.`,
-      );
+      throw new ORPCError("BAD_REQUEST", {
+        message: `Cannot delete patient. Patient has ${totalAssociations} associated records (appointments, bills, or documents). Please remove them first or deactivate the patient instead.`,
+      });
     }
 
     await prisma.patients.delete({

@@ -1,5 +1,6 @@
 import prisma from "@/lib/prisma";
 import { generateBillNumber } from "@/lib/queue-emitter";
+import { ORPCError } from "@orpc/server";
 import { array, object, string } from "yup";
 import { Prisma } from "../prisma/generated/client";
 import { protectedOS } from "./context";
@@ -44,7 +45,7 @@ export const createTestOrdersFromPrescription = protectedOS
     });
 
     if (!prescription) {
-      throw new Error("Prescription not found");
+      throw new ORPCError("NOT_FOUND", { message: "Prescription not found" });
     }
 
     // Validate all testIds belong to this prescription
@@ -54,7 +55,9 @@ export const createTestOrdersFromPrescription = protectedOS
     );
 
     if (invalidTestIds.length > 0) {
-      throw new Error("Some test IDs do not belong to this prescription");
+      throw new ORPCError("BAD_REQUEST", {
+        message: "Some test IDs do not belong to this prescription",
+      });
     }
 
     // Check if any of the selected tests are already ordered
@@ -63,11 +66,11 @@ export const createTestOrdersFromPrescription = protectedOS
     );
 
     if (alreadyOrderedTests.length > 0) {
-      throw new Error(
-        `Some tests are already ordered: ${alreadyOrderedTests
+      throw new ORPCError("BAD_REQUEST", {
+        message: `Some tests are already ordered: ${alreadyOrderedTests
           .map((t) => t.testType.name)
           .join(", ")}`,
-      );
+      });
     }
 
     // Calculate total for selected tests
@@ -528,7 +531,7 @@ export const getTestOrderWithBill = protectedOS
     });
 
     if (!testOrder) {
-      throw new Error("Test order not found");
+      throw new ORPCError("NOT_FOUND", { message: "Test order not found" });
     }
 
     return testOrder;
@@ -567,7 +570,7 @@ export const updateTestOrderStatus = protectedOS
     });
 
     if (!current) {
-      throw new Error("Test order not found");
+      throw new ORPCError("NOT_FOUND", { message: "Test order not found" });
     }
 
     // Build meta updates based on status transition
@@ -631,7 +634,7 @@ export const deleteTestOrder = protectedOS
     });
 
     if (!testOrder) {
-      throw new Error("Test order not found");
+      throw new ORPCError("NOT_FOUND", { message: "Test order not found" });
     }
 
     // Check if bill has any payments
@@ -641,7 +644,9 @@ export const deleteTestOrder = protectedOS
       });
 
       if (payments.length > 0) {
-        throw new Error("Cannot delete test order with payments");
+        throw new ORPCError("BAD_REQUEST", {
+          message: "Cannot delete test order with payments",
+        });
       }
     }
 
@@ -891,7 +896,7 @@ export const getOrdersForPrescription = protectedOS
     });
 
     if (!prescription) {
-      throw new Error("Prescription not found");
+      throw new ORPCError("NOT_FOUND", { message: "Prescription not found" });
     }
 
     // Get all bills for this prescription

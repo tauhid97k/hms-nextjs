@@ -26,14 +26,7 @@ import { client } from "@/lib/orpc";
 import { createSafeClient } from "@orpc/client";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import {
-  LuArrowLeft,
-  LuGripVertical,
-  LuTable,
-  LuText,
-  LuTrash,
-  LuX,
-} from "react-icons/lu";
+import { LuArrowLeft, LuTable, LuText, LuTrash, LuX } from "react-icons/lu";
 import { toast } from "sonner";
 
 const safeClient = createSafeClient(client);
@@ -232,9 +225,9 @@ export const TemplateEditor = ({ template }: TemplateEditorProps) => {
     <div className="space-y-6">
       {/* Header */}
       <div className="flex items-center justify-between">
-        <div className="flex items-center gap-4">
+        <div className="flex gap-4">
           <Button
-            variant="ghost"
+            variant="secondary"
             size="icon"
             onClick={() => router.push("/dashboard/test-templates")}
           >
@@ -242,19 +235,17 @@ export const TemplateEditor = ({ template }: TemplateEditorProps) => {
           </Button>
           <div>
             <h1 className="text-2xl font-bold">Edit Template</h1>
-            <p className="text-muted-foreground">
+            <p className="mb-1 text-muted-foreground">
               {template.testType?.name} ({template.testType?.code})
             </p>
+            {template.isDefault && (
+              <Badge variant="default">Default Template</Badge>
+            )}
           </div>
         </div>
-        <div className="flex items-center gap-2">
-          {template.isDefault && (
-            <Badge variant="default">Default Template</Badge>
-          )}
-          <Button onClick={handleSave} disabled={isSaving}>
-            {isSaving ? "Saving..." : "Save Template"}
-          </Button>
-        </div>
+        <Button isLoading={isSaving} onClick={handleSave}>
+          Save Template
+        </Button>
       </div>
 
       {/* Template Name */}
@@ -275,18 +266,41 @@ export const TemplateEditor = ({ template }: TemplateEditorProps) => {
       </Card>
 
       {/* Header Preview */}
-      <Card className="bg-muted/30">
-        <CardHeader className="pb-2">
-          <CardDescription>HEADER (Auto-generated)</CardDescription>
+      <Card className="border-dashed bg-muted/20">
+        <CardHeader className="pb-3">
+          <CardDescription className="text-xs font-medium tracking-wide uppercase">
+            Report Header (Auto-generated)
+          </CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="border-b pb-3 text-sm text-muted-foreground">
-            <div className="flex justify-between">
-              <span>🏥 Hospital Name</span>
-              <span>Date: {"{{date}}"}</span>
+          <div className="rounded-md border bg-background p-4">
+            <div className="flex items-start justify-between">
+              <div>
+                <div className="text-lg font-semibold">
+                  {"{{hospital_name}}"}
+                </div>
+                <div className="text-sm text-muted-foreground">
+                  {"{{hospital_address}}"}
+                </div>
+              </div>
+              <div className="text-right text-sm">
+                <div>Date: {"{{date}}"}</div>
+                <div>Report ID: {"{{report_id}}"}</div>
+              </div>
             </div>
-            <div className="mt-1">
-              Patient: {"{{patient_name}}"} | ID: {"{{patient_id}}"}
+            <div className="mt-4 flex gap-8 border-t pt-3 text-sm">
+              <div>
+                <span className="text-muted-foreground">Patient:</span>{" "}
+                <span className="font-medium">{"{{patient_name}}"}</span>
+              </div>
+              <div>
+                <span className="text-muted-foreground">ID:</span>{" "}
+                <span className="font-medium">{"{{patient_id}}"}</span>
+              </div>
+              <div>
+                <span className="text-muted-foreground">Age/Sex:</span>{" "}
+                <span className="font-medium">{"{{age}}/{{sex}}"}</span>
+              </div>
             </div>
           </div>
         </CardContent>
@@ -356,15 +370,35 @@ export const TemplateEditor = ({ template }: TemplateEditorProps) => {
       </Card>
 
       {/* Footer Preview */}
-      <Card className="bg-muted/30">
-        <CardHeader className="pb-2">
-          <CardDescription>FOOTER (Auto-generated)</CardDescription>
+      <Card className="border-dashed bg-muted/20">
+        <CardHeader className="pb-3">
+          <CardDescription className="text-xs font-medium tracking-wide uppercase">
+            Report Footer (Auto-generated)
+          </CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="border-t pt-3 text-sm text-muted-foreground">
-            <div className="flex justify-between">
-              <span>Verified by: {"{{pathologist_name}}"}</span>
-              <span>Signature: _____________</span>
+          <div className="rounded-md border bg-background p-4">
+            <div className="flex items-end justify-between">
+              <div className="space-y-1 text-sm">
+                <div>
+                  <span className="text-muted-foreground">Verified by:</span>{" "}
+                  <span className="font-medium">{"{{pathologist_name}}"}</span>
+                </div>
+                <div>
+                  <span className="text-muted-foreground">Designation:</span>{" "}
+                  <span className="font-medium">
+                    {"{{pathologist_designation}}"}
+                  </span>
+                </div>
+              </div>
+              <div className="text-center">
+                <div className="mb-1 h-12 w-32 border-b-2 border-dashed"></div>
+                <div className="text-xs text-muted-foreground">Signature</div>
+              </div>
+            </div>
+            <div className="mt-4 border-t pt-3 text-center text-xs text-muted-foreground">
+              This is a computer-generated report. For queries, contact:{" "}
+              {"{{hospital_phone}}"}
             </div>
           </div>
         </CardContent>
@@ -508,7 +542,6 @@ const TableSectionEditor = ({
       {/* Section Header */}
       <div className="flex items-center justify-between border-b bg-muted/50 p-3">
         <div className="flex items-center gap-2">
-          <LuGripVertical className="cursor-grab text-muted-foreground" />
           <LuTable className="text-muted-foreground" />
           <Input
             value={section.title || ""}
@@ -517,12 +550,7 @@ const TableSectionEditor = ({
             className="h-8 w-48 bg-background"
           />
         </div>
-        <Button
-          variant="ghost"
-          size="icon"
-          className="text-destructive hover:text-destructive"
-          onClick={onRemove}
-        >
+        <Button variant="destructive" size="icon" onClick={onRemove}>
           <LuX />
         </Button>
       </div>
@@ -555,7 +583,7 @@ const TableSectionEditor = ({
                 {section.columns.map((col) => (
                   <td key={col.id} className="px-3 py-2">
                     {col.editable ? (
-                      <div className="rounded border border-primary/20 bg-primary/10 px-2 py-1 text-sm text-muted-foreground italic">
+                      <div className="rounded-md border border-primary/20 bg-primary/10 px-2 py-1 text-sm text-muted-foreground italic">
                         (Result Input)
                       </div>
                     ) : (
@@ -572,9 +600,8 @@ const TableSectionEditor = ({
                 ))}
                 <td className="px-2">
                   <Button
-                    variant="ghost"
+                    variant="secondary"
                     size="icon"
-                    className="text-muted-foreground hover:text-destructive"
                     onClick={() => onRemoveRow(row.id)}
                   >
                     <LuTrash />
@@ -611,7 +638,6 @@ const TextSectionEditor = ({
       {/* Section Header */}
       <div className="flex items-center justify-between border-b bg-muted/50 p-3">
         <div className="flex items-center gap-2">
-          <LuGripVertical className="cursor-grab text-muted-foreground" />
           <LuText className="text-muted-foreground" />
           <Input
             value={section.label}
@@ -620,19 +646,14 @@ const TextSectionEditor = ({
             className="h-8 w-48 bg-background"
           />
         </div>
-        <Button
-          variant="ghost"
-          size="icon"
-          className="text-destructive hover:text-destructive"
-          onClick={onRemove}
-        >
+        <Button variant="destructive" size="icon" onClick={onRemove}>
           <LuX />
         </Button>
       </div>
 
       {/* Text Preview */}
       <div className="p-4">
-        <div className="min-h-[60px] rounded border border-primary/20 bg-primary/10 px-3 py-2 text-sm text-muted-foreground italic">
+        <div className="min-h-[60px] rounded-md border border-primary/20 bg-primary/10 px-3 py-2 text-sm text-muted-foreground italic">
           (Text Input - {section.label})
         </div>
       </div>

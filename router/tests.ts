@@ -2,6 +2,7 @@ import { getPaginationQuery } from "@/lib/pagination";
 import prisma from "@/lib/prisma";
 import { paginationSchema } from "@/schema/paginationSchema";
 import { testSchema } from "@/schema/testSchema";
+import { ORPCError } from "@orpc/server";
 import { object, string } from "yup";
 import { Prisma } from "../prisma/generated/client";
 import { os } from "./context";
@@ -98,7 +99,7 @@ export const getTest = os
     });
 
     if (!test) {
-      throw new Error("Test not found");
+      throw new ORPCError("NOT_FOUND", { message: "Test not found" });
     }
 
     return test;
@@ -170,7 +171,7 @@ export const toggleTestStatus = os
     });
 
     if (!test) {
-      throw new Error("Test not found");
+      throw new ORPCError("NOT_FOUND", { message: "Test not found" });
     }
 
     const updated = await prisma.test_types.update({

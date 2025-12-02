@@ -5,6 +5,7 @@ import {
   createSpecializationSchema,
   updateSpecializationSchema,
 } from "@/schema/specializationSchema";
+import { ORPCError } from "@orpc/server";
 import { object, string } from "yup";
 import { Prisma } from "../prisma/generated/client";
 import { os } from "./context";
@@ -92,7 +93,7 @@ export const getSpecialization = os
     });
 
     if (!specialization) {
-      throw new Error("Specialization not found");
+      throw new ORPCError("NOT_FOUND", { message: "Specialization not found" });
     }
 
     return specialization;
@@ -116,10 +117,14 @@ export const createSpecialization = os
 
     if (existing) {
       if (existing.name === input.name) {
-        throw new Error("Specialization with this name already exists");
+        throw new ORPCError("CONFLICT", {
+          message: "Specialization with this name already exists",
+        });
       }
       if (existing.code === input.code) {
-        throw new Error("Specialization with this code already exists");
+        throw new ORPCError("CONFLICT", {
+          message: "Specialization with this code already exists",
+        });
       }
     }
 
@@ -156,7 +161,7 @@ export const updateSpecialization = os
     });
 
     if (!existing) {
-      throw new Error("Specialization not found");
+      throw new ORPCError("NOT_FOUND", { message: "Specialization not found" });
     }
 
     // Check for name/code conflicts
@@ -177,10 +182,14 @@ export const updateSpecialization = os
 
       if (conflict) {
         if (conflict.name === data.name) {
-          throw new Error("Specialization with this name already exists");
+          throw new ORPCError("CONFLICT", {
+            message: "Specialization with this name already exists",
+          });
         }
         if (conflict.code === data.code) {
-          throw new Error("Specialization with this code already exists");
+          throw new ORPCError("CONFLICT", {
+            message: "Specialization with this code already exists",
+          });
         }
       }
     }
@@ -215,14 +224,14 @@ export const deleteSpecialization = os
     });
 
     if (!specialization) {
-      throw new Error("Specialization not found");
+      throw new ORPCError("NOT_FOUND", { message: "Specialization not found" });
     }
 
     // Check if specialization is being used
     if (specialization._count.employeeSpecializations > 0) {
-      throw new Error(
-        `Cannot delete specialization. ${specialization._count.employeeSpecializations} employee(s) have this specialization. Please remove them first or deactivate the specialization instead.`,
-      );
+      throw new ORPCError("BAD_REQUEST", {
+        message: `Cannot delete specialization. ${specialization._count.employeeSpecializations} employee(s) have this specialization. Please remove them first or deactivate the specialization instead.`,
+      });
     }
 
     await prisma.specializations.delete({
@@ -246,7 +255,7 @@ export const toggleSpecializationStatus = os
     });
 
     if (!specialization) {
-      throw new Error("Specialization not found");
+      throw new ORPCError("NOT_FOUND", { message: "Specialization not found" });
     }
 
     const updated = await prisma.specializations.update({

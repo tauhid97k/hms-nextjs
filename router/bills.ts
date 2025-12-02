@@ -1,4 +1,5 @@
 import prisma from "@/lib/prisma";
+import { ORPCError } from "@orpc/server";
 import { number, object, string } from "yup";
 import { BillableType, BillStatus, Prisma } from "../prisma/generated/client";
 import { os } from "./context";
@@ -130,7 +131,9 @@ export const getBillWithContext = os
       });
 
       if (!appointment) {
-        throw new Error("Invalid entity: Appointment not found");
+        throw new ORPCError("NOT_FOUND", {
+          message: "Invalid entity: Appointment not found",
+        });
       }
 
       entityContext = {
@@ -168,7 +171,9 @@ export const getBillWithContext = os
       });
 
       if (!prescription) {
-        throw new Error("Invalid entity: Prescription not found");
+        throw new ORPCError("NOT_FOUND", {
+          message: "Invalid entity: Prescription not found",
+        });
       }
 
       entityContext = {
@@ -189,11 +194,15 @@ export const getBillWithContext = os
       };
     } else if (billableType === "HOSPITALIZATION") {
       // TODO: Implement when hospitalization feature is added
-      throw new Error("Hospitalization billing not yet implemented");
+      throw new ORPCError("NOT_IMPLEMENTED", {
+        message: "Hospitalization billing not yet implemented",
+      });
     }
 
     if (!entityContext) {
-      throw new Error("Invalid entity: Unknown billable type");
+      throw new ORPCError("BAD_REQUEST", {
+        message: "Invalid entity: Unknown billable type",
+      });
     }
 
     // Fetch the most recent bill for this entity
@@ -217,7 +226,9 @@ export const getBillWithContext = os
     });
 
     if (!bill) {
-      throw new Error("Invalid entity: Bill not found for this entity");
+      throw new ORPCError("NOT_FOUND", {
+        message: "Invalid entity: Bill not found for this entity",
+      });
     }
 
     return {
@@ -252,7 +263,7 @@ export const getBillWithContextById = os
     });
 
     if (!bill) {
-      throw new Error("Bill not found");
+      throw new ORPCError("NOT_FOUND", { message: "Bill not found" });
     }
 
     // Build context based on billableType
@@ -340,7 +351,9 @@ export const getBillWithContextById = os
     }
 
     if (!entityContext) {
-      throw new Error("Could not load context for this bill");
+      throw new ORPCError("BAD_REQUEST", {
+        message: "Could not load context for this bill",
+      });
     }
 
     return {
@@ -375,7 +388,7 @@ export const getBill = os
     });
 
     if (!bill) {
-      throw new Error("Bill not found");
+      throw new ORPCError("NOT_FOUND", { message: "Bill not found" });
     }
 
     return bill;

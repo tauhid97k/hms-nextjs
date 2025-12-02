@@ -2,6 +2,7 @@ import { getPaginationQuery } from "@/lib/pagination";
 import prisma from "@/lib/prisma";
 import { categorySchema, updateCategorySchema } from "@/schema/categorySchema";
 import { paginationSchema } from "@/schema/paginationSchema";
+import { ORPCError } from "@orpc/server";
 import { object, string } from "yup";
 import { Prisma } from "../prisma/generated/client";
 import { os } from "./context";
@@ -73,7 +74,7 @@ export const getCategory = os
     });
 
     if (!category) {
-      throw new Error("Category not found");
+      throw new ORPCError("NOT_FOUND", { message: "Category not found" });
     }
 
     return category;
@@ -94,7 +95,9 @@ export const createCategory = os
     });
 
     if (existing) {
-      throw new Error("Category with this title already exists");
+      throw new ORPCError("CONFLICT", {
+        message: "Category with this title already exists",
+      });
     }
 
     const category = await prisma.categories.create({
@@ -127,7 +130,7 @@ export const updateCategory = os
     });
 
     if (!existing) {
-      throw new Error("Category not found");
+      throw new ORPCError("NOT_FOUND", { message: "Category not found" });
     }
 
     // Check for title conflicts with other categories
@@ -139,7 +142,9 @@ export const updateCategory = os
       });
 
       if (conflict) {
-        throw new Error("Category with this title already exists");
+        throw new ORPCError("CONFLICT", {
+          message: "Category with this title already exists",
+        });
       }
     }
 
@@ -166,7 +171,7 @@ export const deleteCategory = os
     });
 
     if (!category) {
-      throw new Error("Category not found");
+      throw new ORPCError("NOT_FOUND", { message: "Category not found" });
     }
 
     await prisma.categories.delete({

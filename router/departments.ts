@@ -5,6 +5,7 @@ import {
   updateDepartmentSchema,
 } from "@/schema/departmentSchema";
 import { paginationSchema } from "@/schema/paginationSchema";
+import { ORPCError } from "@orpc/server";
 import { object, string } from "yup";
 import { Prisma } from "../prisma/generated/client";
 import { os } from "./context";
@@ -85,7 +86,7 @@ export const getDepartment = os
     });
 
     if (!department) {
-      throw new Error("Department not found");
+      throw new ORPCError("NOT_FOUND", { message: "Department not found" });
     }
 
     return department;
@@ -109,10 +110,14 @@ export const createDepartment = os
 
     if (existing) {
       if (existing.name === input.name) {
-        throw new Error("Department with this name already exists");
+        throw new ORPCError("CONFLICT", {
+          message: "Department with this name already exists",
+        });
       }
       if (existing.code === input.code) {
-        throw new Error("Department with this code already exists");
+        throw new ORPCError("CONFLICT", {
+          message: "Department with this code already exists",
+        });
       }
     }
 
@@ -149,7 +154,7 @@ export const updateDepartment = os
     });
 
     if (!existing) {
-      throw new Error("Department not found");
+      throw new ORPCError("NOT_FOUND", { message: "Department not found" });
     }
 
     // Check for name/code conflicts with other departments
@@ -170,10 +175,14 @@ export const updateDepartment = os
 
       if (conflict) {
         if (conflict.name === data.name) {
-          throw new Error("Department with this name already exists");
+          throw new ORPCError("CONFLICT", {
+            message: "Department with this name already exists",
+          });
         }
         if (conflict.code === data.code) {
-          throw new Error("Department with this code already exists");
+          throw new ORPCError("CONFLICT", {
+            message: "Department with this code already exists",
+          });
         }
       }
     }
@@ -214,16 +223,16 @@ export const deleteDepartment = os
     });
 
     if (!department) {
-      throw new Error("Department not found");
+      throw new ORPCError("NOT_FOUND", { message: "Department not found" });
     }
 
     // Check if department has any associations
     const totalAssociations = department._count.employees;
 
     if (totalAssociations > 0) {
-      throw new Error(
-        `Cannot delete department. It has ${totalAssociations} associated records (users, doctors, or labs). Please reassign or remove them first.`,
-      );
+      throw new ORPCError("BAD_REQUEST", {
+        message: `Cannot delete department. It has ${totalAssociations} associated records (users, doctors, or labs). Please reassign or remove them first.`,
+      });
     }
 
     await prisma.departments.delete({
@@ -247,7 +256,7 @@ export const toggleDepartmentStatus = os
     });
 
     if (!department) {
-      throw new Error("Department not found");
+      throw new ORPCError("NOT_FOUND", { message: "Department not found" });
     }
 
     const updated = await prisma.departments.update({

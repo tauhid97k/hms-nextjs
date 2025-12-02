@@ -1,34 +1,26 @@
-import { getSession } from "@/lib/auth";
-import { os as baseOS } from "@orpc/server";
+import { auth } from "@/lib/auth";
+import { ORPCError, os as baseOS } from "@orpc/server";
 
-// Define auth middleware that injects user into context
-const authMiddleware = baseOS.middleware(async ({ next }) => {
-  const session = await getSession();
+// Base OS with headers context for better-auth integration
+export const os = baseOS.$context<{ headers: Headers }>();
 
-  return next({
-    context: {
-      user: session?.user || null,
-      session: session || null,
-    },
+// Auth middleware that validates session
+const authMiddleware = os.middleware(async ({ context, next }) => {
+  const sessionData = await auth.api.getSession({
+    headers: context.headers,
   });
-});
 
-// Create authenticated OS instance with user in context
-export const authedOS = baseOS.use(authMiddleware);
-
-// Create protected OS that requires authentication
-export const protectedOS = authedOS.use(async ({ context, next }) => {
-  if (!context.user?.id) {
-    throw new Error("Unauthorized");
+  if (!sessionData?.session || !sessionData?.user) {
+    throw new ORPCError("UNAUTHORIZED");
   }
 
-  // TypeScript now knows user is not null after this check
   return next({
     context: {
-      user: context.user, // Now guaranteed to be non-null
+      session: sessionData.session,
+      user: sessionData.user,
     },
   });
 });
 
-// Export base OS for public routes
-export { baseOS as os };
+// Protected OS that requires authentication
+export const protectedOS = os.use(authMiddleware);

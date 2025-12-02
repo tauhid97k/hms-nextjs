@@ -14,6 +14,7 @@ import {
   updateAppointmentSchema,
   updateAppointmentStatusSchema,
 } from "@/schema/appointmentSchema";
+import { ORPCError } from "@orpc/server";
 import { format } from "date-fns";
 import { number, object, string } from "yup";
 import {
@@ -161,7 +162,7 @@ export const getAppointment = os
     });
 
     if (!appointment) {
-      throw new Error("Appointment not found");
+      throw new ORPCError("NOT_FOUND", { message: "Appointment not found" });
     }
 
     return appointment;
@@ -272,7 +273,7 @@ export const createAppointment = protectedOS
     });
 
     if (!doctor) {
-      throw new Error("Doctor not found");
+      throw new ORPCError("NOT_FOUND", { message: "Doctor not found" });
     }
 
     // Get next serial number and queue position
@@ -365,7 +366,7 @@ export const createAppointmentWithNewPatient = protectedOS
     });
 
     if (!doctor) {
-      throw new Error("Doctor not found");
+      throw new ORPCError("NOT_FOUND", { message: "Doctor not found" });
     }
 
     // Get next serial number and queue position
@@ -379,7 +380,9 @@ export const createAppointmentWithNewPatient = protectedOS
     });
 
     if (existingPatient) {
-      throw new Error("Patient with this phone number already exists");
+      throw new ORPCError("CONFLICT", {
+        message: "Patient with this phone number already exists",
+      });
     }
 
     // Generate patient ID with proper format and locking
@@ -536,7 +539,7 @@ export const callNextPatient = protectedOS
     });
 
     if (!nextAppointment) {
-      throw new Error("No patients waiting");
+      throw new ORPCError("NOT_FOUND", { message: "No patients waiting" });
     }
 
     // Update status

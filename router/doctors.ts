@@ -1,9 +1,10 @@
 import { getPaginationQuery } from "@/lib/pagination";
 import prisma from "@/lib/prisma";
 import { Prisma } from "@/prisma/generated/client";
-import { os } from "@orpc/server";
+import { ORPCError } from "@orpc/server";
 import { hashPassword } from "better-auth/crypto";
 import { array, boolean, mixed, number, object, string } from "yup";
+import { os } from "./context";
 
 // Get all doctors (employees with doctor role)
 export const getDoctors = os
@@ -189,7 +190,7 @@ export const getDoctor = os
     });
 
     if (!doctor) {
-      throw new Error("Doctor not found");
+      throw new ORPCError("NOT_FOUND", { message: "Doctor not found" });
     }
 
     return doctor;
@@ -233,7 +234,9 @@ export const createDoctor = os
     });
 
     if (existingUser) {
-      throw new Error("User with this email already exists");
+      throw new ORPCError("CONFLICT", {
+        message: "User with this email already exists",
+      });
     }
 
     // Hash password and get doctor role in parallel BEFORE transaction
@@ -352,7 +355,7 @@ export const updateDoctor = os
     });
 
     if (!existing) {
-      throw new Error("Doctor not found");
+      throw new ORPCError("NOT_FOUND", { message: "Doctor not found" });
     }
 
     // Check email conflict if changing email
@@ -364,7 +367,9 @@ export const updateDoctor = os
       });
 
       if (conflict) {
-        throw new Error("User with this email already exists");
+        throw new ORPCError("CONFLICT", {
+          message: "User with this email already exists",
+        });
       }
     }
 
@@ -474,14 +479,14 @@ export const deleteDoctor = os
     });
 
     if (!employee) {
-      throw new Error("Doctor not found");
+      throw new ORPCError("NOT_FOUND", { message: "Doctor not found" });
     }
 
     // Check if doctor has visits
     if (employee._count.doctorAppointments > 0) {
-      throw new Error(
-        `Cannot delete doctor. Doctor has ${employee._count.doctorAppointments} associated visits. Please deactivate the doctor instead.`,
-      );
+      throw new ORPCError("BAD_REQUEST", {
+        message: `Cannot delete doctor. Doctor has ${employee._count.doctorAppointments} associated visits. Please deactivate the doctor instead.`,
+      });
     }
 
     // Transaction: Delete employee (user will be deleted via CASCADE)
@@ -514,7 +519,7 @@ export const toggleDoctorAvailability = os
     });
 
     if (!employee) {
-      throw new Error("Doctor not found");
+      throw new ORPCError("NOT_FOUND", { message: "Doctor not found" });
     }
 
     const updated = await prisma.employees.update({

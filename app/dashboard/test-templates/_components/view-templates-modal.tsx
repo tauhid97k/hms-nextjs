@@ -177,7 +177,9 @@ export const ViewTemplatesModal = ({
                         size="sm"
                         onClick={() => {
                           onOpenChange(false);
-                          window.location.href = `/dashboard/test-templates/${template.id}/edit`;
+                          router.push(
+                            `/dashboard/test-templates/${template.id}/edit`,
+                          );
                         }}
                       >
                         Edit

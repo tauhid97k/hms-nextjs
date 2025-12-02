@@ -2,6 +2,7 @@ import { getPaginationQuery } from "@/lib/pagination";
 import prisma from "@/lib/prisma";
 import { paginationSchema } from "@/schema/paginationSchema";
 import { createPrescriptionSchema } from "@/schema/prescriptionSchema";
+import { ORPCError } from "@orpc/server";
 import { object, string } from "yup";
 import { Prisma, PrismaClient } from "../prisma/generated/client";
 import { os, protectedOS } from "./context";
@@ -58,7 +59,7 @@ export const createPrescription = protectedOS
     });
 
     if (!appointment) {
-      throw new Error("Appointment not found");
+      throw new ORPCError("NOT_FOUND", { message: "Appointment not found" });
     }
 
     // Check if prescription already exists for this appointment
@@ -67,12 +68,16 @@ export const createPrescription = protectedOS
     });
 
     if (existingPrescription) {
-      throw new Error("Prescription already exists for this appointment");
+      throw new ORPCError("CONFLICT", {
+        message: "Prescription already exists for this appointment",
+      });
     }
 
     // Check if appointment is in consultation status
     if (appointment.status !== "IN_CONSULTATION") {
-      throw new Error("Can only prescribe for appointments in consultation");
+      throw new ORPCError("BAD_REQUEST", {
+        message: "Can only prescribe for appointments in consultation",
+      });
     }
 
     // Create prescription with items in a transaction
@@ -407,7 +412,7 @@ export const getPrescriptionById = protectedOS
     });
 
     if (!prescription) {
-      throw new Error("Prescription not found");
+      throw new ORPCError("NOT_FOUND", { message: "Prescription not found" });
     }
 
     return prescription;
@@ -638,7 +643,7 @@ export const getPrescriptionForTestOrder = os
     });
 
     if (!prescription) {
-      throw new Error("Prescription not found");
+      throw new ORPCError("NOT_FOUND", { message: "Prescription not found" });
     }
 
     return prescription;

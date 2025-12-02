@@ -2,6 +2,7 @@ import { getPaginationQuery } from "@/lib/pagination";
 import prisma from "@/lib/prisma";
 import { medicineSchema } from "@/schema/medicineSchema";
 import { paginationSchema } from "@/schema/paginationSchema";
+import { ORPCError } from "@orpc/server";
 import { object, string } from "yup";
 import { Prisma } from "../prisma/generated/client";
 import { os } from "./context";
@@ -91,7 +92,7 @@ export const getMedicine = os
     });
 
     if (!medicine) {
-      throw new Error("Medicine not found");
+      throw new ORPCError("NOT_FOUND", { message: "Medicine not found" });
     }
 
     return medicine;
