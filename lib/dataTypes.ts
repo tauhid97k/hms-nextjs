@@ -566,3 +566,52 @@ export type TestResult = {
   initiatedByUser?: { id: string; name: string };
   reviewedByUser?: { id: string; name: string } | null;
 };
+
+// Permission
+export type Permission = {
+  id: string;
+  name: string;
+  slug: string;
+  module: string;
+  description: string | null;
+  createdAt: string | Date;
+  updatedAt: string | Date;
+};
+
+// Role
+export type Role = {
+  id: string;
+  name: string;
+  slug: string;
+  description: string | null;
+  isSystem: boolean;
+  isActive: boolean;
+  createdAt: string | Date;
+  updatedAt: string | Date;
+  rolePermissions?: {
+    id: string;
+    permission: Permission;
+  }[];
+  _count?: {
+    userRoles: number;
+  };
+};
+
+// User with roles (for admin management)
+export type UserWithRoles = {
+  id: string;
+  name: string;
+  email: string;
+  phone: string | null;
+  avatar: string | null;
+  isActive: boolean;
+  createdAt: string | Date;
+  userRoles: {
+    id: string;
+    role: {
+      id: string;
+      name: string;
+      slug: string;
+    };
+  }[];
+};

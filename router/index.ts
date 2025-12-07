@@ -59,6 +59,19 @@ import {
 import { getPaymentMethods } from "./paymentMethods";
 import { createBulkPayment, createPayment } from "./payments";
 import {
+  createRole,
+  deleteRole,
+  getAllPermissionsRoute,
+  getMyPermissions,
+  getRole,
+  getRoles,
+  getUser,
+  getUsers,
+  toggleUserStatus,
+  updateRole,
+  updateUserRolesRoute,
+} from "./permissions";
+import {
   createPrescription,
   deletePrescription,
   getAllPrescriptions,
@@ -258,5 +271,22 @@ export const router = {
     resubmit: resubmitTestResult,
     release: releaseTestResult,
     deliver: deliverTestResult,
+  },
+  permissions: {
+    getMyPermissions: getMyPermissions,
+    getAll: getAllPermissionsRoute,
+  },
+  roles: {
+    getAll: getRoles,
+    getOne: getRole,
+    create: createRole,
+    update: updateRole,
+    delete: deleteRole,
+  },
+  adminUsers: {
+    getAll: getUsers,
+    getOne: getUser,
+    updateRoles: updateUserRolesRoute,
+    toggleStatus: toggleUserStatus,
   },
 };

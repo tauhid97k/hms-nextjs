@@ -1,7 +1,14 @@
 import { betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
 import { nextCookies } from "better-auth/next-js";
+import { admin } from "better-auth/plugins";
 import { headers } from "next/headers";
+import {
+  ac,
+  admin as adminRole,
+  superAdmin,
+  user as userRole,
+} from "./permissions";
 import prisma from "./prisma";
 
 export const auth = betterAuth({
@@ -40,7 +47,18 @@ export const auth = betterAuth({
   verification: {
     modelName: "verifications",
   },
-  plugins: [nextCookies()],
+  plugins: [
+    nextCookies(),
+    admin({
+      ac,
+      roles: {
+        super: superAdmin,
+        admin: adminRole,
+        user: userRole,
+      },
+      defaultRole: "user",
+    }),
+  ],
 });
 
 // Get the current user session from request headers

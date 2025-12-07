@@ -5,6 +5,7 @@ import {
   LuLayoutGrid,
   LuReceipt,
   LuSettings,
+  LuShield,
   LuStethoscope,
   LuUsers,
 } from "react-icons/lu";
@@ -94,5 +95,16 @@ export const menuList: MenuItem[] = [
     title: "Settings",
     icon: <LuSettings className="icon" />,
     url: "/dashboard/settings",
+  },
+  // Role Permissions
+  {
+    id: 9,
+    title: "Role Permissions",
+    icon: <LuShield className="icon" />,
+    baseUrl: "/dashboard/settings/roles",
+    submenu: [
+      { id: 91, title: "Roles", url: "/dashboard/settings/roles" },
+      { id: 92, title: "Users", url: "/dashboard/settings/users" },
+    ],
   },
 ];

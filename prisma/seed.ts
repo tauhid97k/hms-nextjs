@@ -27,8 +27,8 @@ async function main() {
   await prisma.appointments.deleteMany();
   await prisma.employee_specializations.deleteMany();
   await prisma.employees.deleteMany();
+  await prisma.test_templates.deleteMany(); // Must be before test_types (FK constraint)
   await prisma.test_types.deleteMany();
-  await prisma.test_templates.deleteMany();
   await prisma.labs.deleteMany();
   await prisma.medicines.deleteMany();
   await prisma.medicine_instructions.deleteMany();
@@ -157,8 +157,8 @@ async function main() {
   const superAdminRole = await prisma.roles.create({
     data: {
       name: "Super Admin",
-      slug: "super_admin",
-      description: "Full system access",
+      slug: "super",
+      description: "Full system access with all permissions",
       isSystem: true,
       isActive: true,
     },
@@ -184,6 +184,16 @@ async function main() {
     },
   });
 
+  const nurseRole = await prisma.roles.create({
+    data: {
+      name: "Nurse",
+      slug: "nurse",
+      description: "Nursing staff",
+      isSystem: true,
+      isActive: true,
+    },
+  });
+
   const receptionistRole = await prisma.roles.create({
     data: {
       name: "Receptionist",
@@ -204,34 +214,746 @@ async function main() {
     },
   });
 
+  const pathologistRole = await prisma.roles.create({
+    data: {
+      name: "Pathologist",
+      slug: "pathologist",
+      description: "Lab result reviewer and approver",
+      isSystem: true,
+      isActive: true,
+    },
+  });
+
+  const userRole = await prisma.roles.create({
+    data: {
+      name: "User",
+      slug: "user",
+      description: "Basic user with minimal access",
+      isSystem: true,
+      isActive: true,
+    },
+  });
+
   // 4. Create Permissions
   console.log("🔐 Creating permissions...");
   const permissions = [
-    // Patients
-    { name: "View Patients", slug: "patients.view", module: "patients" },
-    { name: "Create Patients", slug: "patients.create", module: "patients" },
-    { name: "Update Patients", slug: "patients.update", module: "patients" },
-    { name: "Delete Patients", slug: "patients.delete", module: "patients" },
-    // Visits
-    { name: "View Visits", slug: "visits.view", module: "visits" },
-    { name: "Create Visits", slug: "visits.create", module: "visits" },
-    { name: "Update Visits", slug: "visits.update", module: "visits" },
-    { name: "Delete Visits", slug: "visits.delete", module: "visits" },
-    // Billing
-    { name: "View Bills", slug: "billing.view", module: "billing" },
-    { name: "Create Bills", slug: "billing.create", module: "billing" },
-    { name: "Update Bills", slug: "billing.update", module: "billing" },
-    { name: "Process Payments", slug: "billing.payment", module: "billing" },
-    // Labs
-    { name: "View Tests", slug: "labs.view", module: "labs" },
-    { name: "Order Tests", slug: "labs.order", module: "labs" },
-    { name: "Enter Results", slug: "labs.results", module: "labs" },
-    { name: "Review Results", slug: "labs.review", module: "labs" },
-    // Users
-    { name: "View Users", slug: "users.view", module: "users" },
-    { name: "Create Users", slug: "users.create", module: "users" },
-    { name: "Update Users", slug: "users.update", module: "users" },
-    { name: "Delete Users", slug: "users.delete", module: "users" },
+    // User Management
+    {
+      name: "List Users",
+      slug: "user:list",
+      module: "USERS_MANAGEMENT",
+      description: "View list of users",
+    },
+    {
+      name: "Create User",
+      slug: "user:create",
+      module: "USERS_MANAGEMENT",
+      description: "Create new users",
+    },
+    {
+      name: "Update User",
+      slug: "user:update",
+      module: "USERS_MANAGEMENT",
+      description: "Update user information",
+    },
+    {
+      name: "Delete User",
+      slug: "user:delete",
+      module: "USERS_MANAGEMENT",
+      description: "Delete users",
+    },
+    {
+      name: "View User",
+      slug: "user:view",
+      module: "USERS_MANAGEMENT",
+      description: "View user details",
+    },
+    {
+      name: "Ban User",
+      slug: "user:ban",
+      module: "USERS_MANAGEMENT",
+      description: "Ban or unban users",
+    },
+    {
+      name: "Set User Role",
+      slug: "user:set-role",
+      module: "USERS_MANAGEMENT",
+      description: "Assign roles to users",
+    },
+    {
+      name: "Set User Password",
+      slug: "user:set-password",
+      module: "USERS_MANAGEMENT",
+      description: "Reset user passwords",
+    },
+    {
+      name: "Impersonate User",
+      slug: "user:impersonate",
+      module: "USERS_MANAGEMENT",
+      description: "Impersonate other users",
+    },
+    {
+      name: "List Sessions",
+      slug: "session:list",
+      module: "USERS_MANAGEMENT",
+      description: "View user sessions",
+    },
+    {
+      name: "Revoke Session",
+      slug: "session:revoke",
+      module: "USERS_MANAGEMENT",
+      description: "Revoke user sessions",
+    },
+
+    // Role & Permission Management
+    {
+      name: "List Roles",
+      slug: "role:list",
+      module: "ROLES_MANAGEMENT",
+      description: "View list of roles",
+    },
+    {
+      name: "Create Role",
+      slug: "role:create",
+      module: "ROLES_MANAGEMENT",
+      description: "Create new roles",
+    },
+    {
+      name: "Update Role",
+      slug: "role:update",
+      module: "ROLES_MANAGEMENT",
+      description: "Update role permissions",
+    },
+    {
+      name: "Delete Role",
+      slug: "role:delete",
+      module: "ROLES_MANAGEMENT",
+      description: "Delete roles",
+    },
+    {
+      name: "View Role",
+      slug: "role:view",
+      module: "ROLES_MANAGEMENT",
+      description: "View role details",
+    },
+    {
+      name: "List Permissions",
+      slug: "permission:list",
+      module: "ROLES_MANAGEMENT",
+      description: "View all permissions",
+    },
+
+    // Patient Management
+    {
+      name: "List Patients",
+      slug: "patient:list",
+      module: "PATIENTS",
+      description: "View patient list",
+    },
+    {
+      name: "Create Patient",
+      slug: "patient:create",
+      module: "PATIENTS",
+      description: "Register new patients",
+    },
+    {
+      name: "Update Patient",
+      slug: "patient:update",
+      module: "PATIENTS",
+      description: "Update patient information",
+    },
+    {
+      name: "Delete Patient",
+      slug: "patient:delete",
+      module: "PATIENTS",
+      description: "Delete patients",
+    },
+    {
+      name: "View Patient",
+      slug: "patient:view",
+      module: "PATIENTS",
+      description: "View patient details",
+    },
+
+    // Appointment Management
+    {
+      name: "List Appointments",
+      slug: "appointment:list",
+      module: "APPOINTMENTS",
+      description: "View appointment list",
+    },
+    {
+      name: "Create Appointment",
+      slug: "appointment:create",
+      module: "APPOINTMENTS",
+      description: "Create new appointments",
+    },
+    {
+      name: "Update Appointment",
+      slug: "appointment:update",
+      module: "APPOINTMENTS",
+      description: "Update appointments",
+    },
+    {
+      name: "Delete Appointment",
+      slug: "appointment:delete",
+      module: "APPOINTMENTS",
+      description: "Cancel appointments",
+    },
+    {
+      name: "View Appointment",
+      slug: "appointment:view",
+      module: "APPOINTMENTS",
+      description: "View appointment details",
+    },
+    {
+      name: "Update Appointment Status",
+      slug: "appointment:status",
+      module: "APPOINTMENTS",
+      description: "Change appointment status",
+    },
+    {
+      name: "Manage Queue",
+      slug: "appointment:queue",
+      module: "APPOINTMENTS",
+      description: "Manage patient queue",
+    },
+
+    // Prescription Management
+    {
+      name: "List Prescriptions",
+      slug: "prescription:list",
+      module: "PRESCRIPTIONS",
+      description: "View prescription list",
+    },
+    {
+      name: "Create Prescription",
+      slug: "prescription:create",
+      module: "PRESCRIPTIONS",
+      description: "Create prescriptions",
+    },
+    {
+      name: "Update Prescription",
+      slug: "prescription:update",
+      module: "PRESCRIPTIONS",
+      description: "Update prescriptions",
+    },
+    {
+      name: "Delete Prescription",
+      slug: "prescription:delete",
+      module: "PRESCRIPTIONS",
+      description: "Delete prescriptions",
+    },
+    {
+      name: "View Prescription",
+      slug: "prescription:view",
+      module: "PRESCRIPTIONS",
+      description: "View prescription details",
+    },
+
+    // Test Type Management
+    {
+      name: "List Test Types",
+      slug: "test:list",
+      module: "LAB_TESTS",
+      description: "View test types",
+    },
+    {
+      name: "Create Test Type",
+      slug: "test:create",
+      module: "LAB_TESTS",
+      description: "Create test types",
+    },
+    {
+      name: "Update Test Type",
+      slug: "test:update",
+      module: "LAB_TESTS",
+      description: "Update test types",
+    },
+    {
+      name: "Delete Test Type",
+      slug: "test:delete",
+      module: "LAB_TESTS",
+      description: "Delete test types",
+    },
+    {
+      name: "View Test Type",
+      slug: "test:view",
+      module: "LAB_TESTS",
+      description: "View test type details",
+    },
+    {
+      name: "Toggle Test Status",
+      slug: "test:status",
+      module: "LAB_TESTS",
+      description: "Enable/disable test types",
+    },
+
+    // Test Order Management
+    {
+      name: "List Test Orders",
+      slug: "testOrder:list",
+      module: "LAB_TESTS",
+      description: "View test orders",
+    },
+    {
+      name: "Create Test Order",
+      slug: "testOrder:create",
+      module: "LAB_TESTS",
+      description: "Create test orders",
+    },
+    {
+      name: "Update Test Order",
+      slug: "testOrder:update",
+      module: "LAB_TESTS",
+      description: "Update test orders",
+    },
+    {
+      name: "Delete Test Order",
+      slug: "testOrder:delete",
+      module: "LAB_TESTS",
+      description: "Delete test orders",
+    },
+    {
+      name: "View Test Order",
+      slug: "testOrder:view",
+      module: "LAB_TESTS",
+      description: "View test order details",
+    },
+    {
+      name: "Update Test Order Status",
+      slug: "testOrder:status",
+      module: "LAB_TESTS",
+      description: "Change test order status",
+    },
+
+    // Test Result Management
+    {
+      name: "List Test Results",
+      slug: "testResult:list",
+      module: "LAB_TESTS",
+      description: "View test results",
+    },
+    {
+      name: "Create Test Result",
+      slug: "testResult:create",
+      module: "LAB_TESTS",
+      description: "Create test results",
+    },
+    {
+      name: "Update Test Result",
+      slug: "testResult:update",
+      module: "LAB_TESTS",
+      description: "Update test results",
+    },
+    {
+      name: "View Test Result",
+      slug: "testResult:view",
+      module: "LAB_TESTS",
+      description: "View test result details",
+    },
+    {
+      name: "Enter Test Results",
+      slug: "testResult:enter",
+      module: "LAB_TESTS",
+      description: "Enter lab test results",
+    },
+    {
+      name: "Review Test Results",
+      slug: "testResult:review",
+      module: "LAB_TESTS",
+      description: "Review submitted results",
+    },
+    {
+      name: "Approve Test Results",
+      slug: "testResult:approve",
+      module: "LAB_TESTS",
+      description: "Approve test results",
+    },
+    {
+      name: "Reject Test Results",
+      slug: "testResult:reject",
+      module: "LAB_TESTS",
+      description: "Reject test results",
+    },
+    {
+      name: "Release Test Results",
+      slug: "testResult:release",
+      module: "LAB_TESTS",
+      description: "Release results for delivery",
+    },
+    {
+      name: "Deliver Test Results",
+      slug: "testResult:deliver",
+      module: "LAB_TESTS",
+      description: "Mark results as delivered",
+    },
+
+    // Test Template Management
+    {
+      name: "List Test Templates",
+      slug: "testTemplate:list",
+      module: "LAB_TESTS",
+      description: "View test templates",
+    },
+    {
+      name: "Create Test Template",
+      slug: "testTemplate:create",
+      module: "LAB_TESTS",
+      description: "Create test templates",
+    },
+    {
+      name: "Update Test Template",
+      slug: "testTemplate:update",
+      module: "LAB_TESTS",
+      description: "Update test templates",
+    },
+    {
+      name: "Delete Test Template",
+      slug: "testTemplate:delete",
+      module: "LAB_TESTS",
+      description: "Delete test templates",
+    },
+    {
+      name: "View Test Template",
+      slug: "testTemplate:view",
+      module: "LAB_TESTS",
+      description: "View template details",
+    },
+
+    // Lab Management
+    {
+      name: "List Labs",
+      slug: "lab:list",
+      module: "LAB_TESTS",
+      description: "View labs",
+    },
+    {
+      name: "Create Lab",
+      slug: "lab:create",
+      module: "LAB_TESTS",
+      description: "Create labs",
+    },
+    {
+      name: "Update Lab",
+      slug: "lab:update",
+      module: "LAB_TESTS",
+      description: "Update labs",
+    },
+    {
+      name: "Delete Lab",
+      slug: "lab:delete",
+      module: "LAB_TESTS",
+      description: "Delete labs",
+    },
+    {
+      name: "View Lab",
+      slug: "lab:view",
+      module: "LAB_TESTS",
+      description: "View lab details",
+    },
+
+    // Billing Management
+    {
+      name: "List Bills",
+      slug: "bill:list",
+      module: "BILLING",
+      description: "View bills",
+    },
+    {
+      name: "Create Bill",
+      slug: "bill:create",
+      module: "BILLING",
+      description: "Create bills",
+    },
+    {
+      name: "Update Bill",
+      slug: "bill:update",
+      module: "BILLING",
+      description: "Update bills",
+    },
+    {
+      name: "View Bill",
+      slug: "bill:view",
+      module: "BILLING",
+      description: "View bill details",
+    },
+    {
+      name: "Update Bill Status",
+      slug: "bill:status",
+      module: "BILLING",
+      description: "Change bill status",
+    },
+    {
+      name: "List Payments",
+      slug: "payment:list",
+      module: "BILLING",
+      description: "View payments",
+    },
+    {
+      name: "Create Payment",
+      slug: "payment:create",
+      module: "BILLING",
+      description: "Process payments",
+    },
+    {
+      name: "View Payment",
+      slug: "payment:view",
+      module: "BILLING",
+      description: "View payment details",
+    },
+
+    // Hospital Management (Rooms, Admissions)
+    {
+      name: "List Room Types",
+      slug: "roomType:list",
+      module: "HOSPITAL",
+      description: "View room types",
+    },
+    {
+      name: "Create Room Type",
+      slug: "roomType:create",
+      module: "HOSPITAL",
+      description: "Create room types",
+    },
+    {
+      name: "Update Room Type",
+      slug: "roomType:update",
+      module: "HOSPITAL",
+      description: "Update room types",
+    },
+    {
+      name: "Delete Room Type",
+      slug: "roomType:delete",
+      module: "HOSPITAL",
+      description: "Delete room types",
+    },
+    {
+      name: "List Rooms",
+      slug: "room:list",
+      module: "HOSPITAL",
+      description: "View rooms",
+    },
+    {
+      name: "Create Room",
+      slug: "room:create",
+      module: "HOSPITAL",
+      description: "Create rooms",
+    },
+    {
+      name: "Update Room",
+      slug: "room:update",
+      module: "HOSPITAL",
+      description: "Update rooms",
+    },
+    {
+      name: "Delete Room",
+      slug: "room:delete",
+      module: "HOSPITAL",
+      description: "Delete rooms",
+    },
+    {
+      name: "View Room",
+      slug: "room:view",
+      module: "HOSPITAL",
+      description: "View room details",
+    },
+    {
+      name: "Assign Room",
+      slug: "room:assign",
+      module: "HOSPITAL",
+      description: "Assign users to rooms",
+    },
+    {
+      name: "List Admissions",
+      slug: "admission:list",
+      module: "HOSPITAL",
+      description: "View admissions",
+    },
+    {
+      name: "Create Admission",
+      slug: "admission:create",
+      module: "HOSPITAL",
+      description: "Admit patients",
+    },
+    {
+      name: "Update Admission",
+      slug: "admission:update",
+      module: "HOSPITAL",
+      description: "Update admissions",
+    },
+    {
+      name: "View Admission",
+      slug: "admission:view",
+      module: "HOSPITAL",
+      description: "View admission details",
+    },
+    {
+      name: "Discharge Patient",
+      slug: "admission:discharge",
+      module: "HOSPITAL",
+      description: "Discharge patients",
+    },
+
+    // Settings & Configuration
+    {
+      name: "List Departments",
+      slug: "department:list",
+      module: "SETTINGS",
+      description: "View departments",
+    },
+    {
+      name: "Create Department",
+      slug: "department:create",
+      module: "SETTINGS",
+      description: "Create departments",
+    },
+    {
+      name: "Update Department",
+      slug: "department:update",
+      module: "SETTINGS",
+      description: "Update departments",
+    },
+    {
+      name: "Delete Department",
+      slug: "department:delete",
+      module: "SETTINGS",
+      description: "Delete departments",
+    },
+    {
+      name: "List Specializations",
+      slug: "specialization:list",
+      module: "SETTINGS",
+      description: "View specializations",
+    },
+    {
+      name: "Create Specialization",
+      slug: "specialization:create",
+      module: "SETTINGS",
+      description: "Create specializations",
+    },
+    {
+      name: "Update Specialization",
+      slug: "specialization:update",
+      module: "SETTINGS",
+      description: "Update specializations",
+    },
+    {
+      name: "Delete Specialization",
+      slug: "specialization:delete",
+      module: "SETTINGS",
+      description: "Delete specializations",
+    },
+    {
+      name: "List Categories",
+      slug: "category:list",
+      module: "SETTINGS",
+      description: "View categories",
+    },
+    {
+      name: "Create Category",
+      slug: "category:create",
+      module: "SETTINGS",
+      description: "Create categories",
+    },
+    {
+      name: "Update Category",
+      slug: "category:update",
+      module: "SETTINGS",
+      description: "Update categories",
+    },
+    {
+      name: "Delete Category",
+      slug: "category:delete",
+      module: "SETTINGS",
+      description: "Delete categories",
+    },
+    {
+      name: "List Medicines",
+      slug: "medicine:list",
+      module: "SETTINGS",
+      description: "View medicines",
+    },
+    {
+      name: "Create Medicine",
+      slug: "medicine:create",
+      module: "SETTINGS",
+      description: "Create medicines",
+    },
+    {
+      name: "Update Medicine",
+      slug: "medicine:update",
+      module: "SETTINGS",
+      description: "Update medicines",
+    },
+    {
+      name: "Delete Medicine",
+      slug: "medicine:delete",
+      module: "SETTINGS",
+      description: "Delete medicines",
+    },
+    {
+      name: "List Doctors",
+      slug: "doctor:list",
+      module: "SETTINGS",
+      description: "View doctors",
+    },
+    {
+      name: "Create Doctor",
+      slug: "doctor:create",
+      module: "SETTINGS",
+      description: "Create doctors",
+    },
+    {
+      name: "Update Doctor",
+      slug: "doctor:update",
+      module: "SETTINGS",
+      description: "Update doctors",
+    },
+    {
+      name: "Delete Doctor",
+      slug: "doctor:delete",
+      module: "SETTINGS",
+      description: "Delete doctors",
+    },
+    {
+      name: "View Doctor",
+      slug: "doctor:view",
+      module: "SETTINGS",
+      description: "View doctor details",
+    },
+
+    // System
+    {
+      name: "View Dashboard",
+      slug: "dashboard:view",
+      module: "SYSTEM",
+      description: "Access dashboard",
+    },
+    {
+      name: "View Dashboard Stats",
+      slug: "dashboard:stats",
+      module: "SYSTEM",
+      description: "View dashboard statistics",
+    },
+    {
+      name: "View Audit Logs",
+      slug: "audit:view",
+      module: "SYSTEM",
+      description: "View audit logs",
+    },
+    {
+      name: "View Settings",
+      slug: "settings:view",
+      module: "SYSTEM",
+      description: "View system settings",
+    },
+    {
+      name: "Update Settings",
+      slug: "settings:update",
+      module: "SYSTEM",
+      description: "Update system settings",
+    },
   ];
 
   const createdPermissions = await Promise.all(
@@ -240,6 +962,11 @@ async function main() {
 
   // 5. Assign Permissions to Roles
   console.log("🔗 Assigning permissions to roles...");
+
+  // Helper function to get permission IDs by slugs
+  const getPermissionIds = (slugs: string[]) =>
+    createdPermissions.filter((p) => slugs.includes(p.slug)).map((p) => p.id);
+
   // Super Admin gets all permissions
   await Promise.all(
     createdPermissions.map((p) =>
@@ -252,10 +979,9 @@ async function main() {
     ),
   );
 
-  // Admin gets all permissions except user management
-  const adminPerms = createdPermissions.filter((p) => p.module !== "users");
+  // Admin gets all permissions
   await Promise.all(
-    adminPerms.map((p) =>
+    createdPermissions.map((p) =>
       prisma.role_permissions.create({
         data: {
           roleId: adminRole.id,
@@ -265,45 +991,160 @@ async function main() {
     ),
   );
 
-  // Doctor gets patient, visit, and lab permissions
-  const doctorPerms = createdPermissions.filter((p) =>
-    ["patients", "visits", "labs"].includes(p.module),
-  );
+  // Doctor permissions
+  const doctorPermSlugs = [
+    "patient:list",
+    "patient:view",
+    "appointment:list",
+    "appointment:view",
+    "appointment:status",
+    "appointment:queue",
+    "prescription:list",
+    "prescription:create",
+    "prescription:update",
+    "prescription:view",
+    "testOrder:list",
+    "testOrder:create",
+    "testOrder:view",
+    "testResult:list",
+    "testResult:view",
+    "bill:list",
+    "bill:view",
+    "dashboard:view",
+    "dashboard:stats",
+  ];
+  const doctorPermIds = getPermissionIds(doctorPermSlugs);
   await Promise.all(
-    doctorPerms.map((p) =>
+    doctorPermIds.map((permissionId) =>
       prisma.role_permissions.create({
-        data: {
-          roleId: doctorRole.id,
-          permissionId: p.id,
-        },
+        data: { roleId: doctorRole.id, permissionId },
       }),
     ),
   );
 
-  // Receptionist gets patient, visit, and billing permissions
-  const receptionistPerms = createdPermissions.filter((p) =>
-    ["patients", "visits", "billing"].includes(p.module),
-  );
+  // Nurse permissions
+  const nursePermSlugs = [
+    "patient:list",
+    "patient:view",
+    "appointment:list",
+    "appointment:view",
+    "appointment:status",
+    "appointment:queue",
+    "prescription:list",
+    "prescription:view",
+    "testOrder:list",
+    "testOrder:view",
+    "testOrder:status",
+    "testResult:list",
+    "testResult:view",
+    "testResult:enter",
+    "admission:list",
+    "admission:view",
+    "dashboard:view",
+  ];
+  const nursePermIds = getPermissionIds(nursePermSlugs);
   await Promise.all(
-    receptionistPerms.map((p) =>
+    nursePermIds.map((permissionId) =>
       prisma.role_permissions.create({
-        data: {
-          roleId: receptionistRole.id,
-          permissionId: p.id,
-        },
+        data: { roleId: nurseRole.id, permissionId },
       }),
     ),
   );
 
-  // Lab Tech gets lab permissions
-  const labPerms = createdPermissions.filter((p) => p.module === "labs");
+  // Receptionist permissions
+  const receptionistPermSlugs = [
+    "patient:list",
+    "patient:create",
+    "patient:update",
+    "patient:view",
+    "appointment:list",
+    "appointment:create",
+    "appointment:update",
+    "appointment:view",
+    "appointment:status",
+    "appointment:queue",
+    "bill:list",
+    "bill:create",
+    "bill:view",
+    "bill:status",
+    "payment:list",
+    "payment:create",
+    "payment:view",
+    "admission:list",
+    "admission:create",
+    "admission:view",
+    "dashboard:view",
+  ];
+  const receptionistPermIds = getPermissionIds(receptionistPermSlugs);
   await Promise.all(
-    labPerms.map((p) =>
+    receptionistPermIds.map((permissionId) =>
       prisma.role_permissions.create({
-        data: {
-          roleId: labTechRole.id,
-          permissionId: p.id,
-        },
+        data: { roleId: receptionistRole.id, permissionId },
+      }),
+    ),
+  );
+
+  // Lab Technician permissions
+  const labTechPermSlugs = [
+    "testOrder:list",
+    "testOrder:view",
+    "testOrder:status",
+    "testResult:list",
+    "testResult:create",
+    "testResult:update",
+    "testResult:view",
+    "testResult:enter",
+    "testTemplate:list",
+    "testTemplate:view",
+    "lab:list",
+    "lab:view",
+    "patient:list",
+    "patient:view",
+    "dashboard:view",
+  ];
+  const labTechPermIds = getPermissionIds(labTechPermSlugs);
+  await Promise.all(
+    labTechPermIds.map((permissionId) =>
+      prisma.role_permissions.create({
+        data: { roleId: labTechRole.id, permissionId },
+      }),
+    ),
+  );
+
+  // Pathologist permissions
+  const pathologistPermSlugs = [
+    "testOrder:list",
+    "testOrder:view",
+    "testResult:list",
+    "testResult:view",
+    "testResult:review",
+    "testResult:approve",
+    "testResult:reject",
+    "testResult:release",
+    "testTemplate:list",
+    "testTemplate:view",
+    "lab:list",
+    "lab:view",
+    "patient:list",
+    "patient:view",
+    "dashboard:view",
+  ];
+  const pathologistPermIds = getPermissionIds(pathologistPermSlugs);
+  await Promise.all(
+    pathologistPermIds.map((permissionId) =>
+      prisma.role_permissions.create({
+        data: { roleId: pathologistRole.id, permissionId },
+      }),
+    ),
+  );
+
+  // User role - minimal permissions
+  const userPermSlugs = ["dashboard:view"];
+  const userPermIds = getPermissionIds(userPermSlugs);
+  await Promise.all(
+    userPermIds.map((permissionId) =>
+      prisma.role_permissions.create({
+        data: { roleId: userRole.id, permissionId },
       }),
     ),
   );
