@@ -8,6 +8,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { PrintButton } from "@/components/ui/print-button";
 import {
   Select,
   SelectContent,
@@ -16,14 +17,14 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import Spinner from "@/components/ui/spinner";
+import { InvoicePrint, type InvoiceData } from "@/components/print/invoice-print";
 import type { BillWithContext, PaymentMethod } from "@/lib/dataTypes";
 import { client } from "@/lib/orpc";
 import { createSafeClient } from "@orpc/client";
 import { format } from "date-fns";
-import { Printer } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
-import { LuCheck } from "react-icons/lu";
+import { useRef, useState } from "react";
+import { LuCheck, LuPrinter } from "react-icons/lu";
 import { toast } from "sonner";
 
 const safeClient = createSafeClient(client);
@@ -46,6 +47,7 @@ export function TestOrderInvoiceModal({
   const [data, setData] = useState<BillWithContext | null>(null);
   const [paymentMethod, setPaymentMethod] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const printRef = useRef<HTMLDivElement>(null);
 
   const handleOpen = async () => {
     if (!billId) return;
@@ -107,11 +109,25 @@ export function TestOrderInvoiceModal({
     setIsSubmitting(false);
   };
 
-  // Handle print (placeholder)
-  const handlePrint = () => {
-    // TODO: Implement print logic
-    console.log("Print invoice for bill:", data?.bill.billNumber);
-    toast.info("Print functionality coming soon");
+  // Convert data to InvoiceData for printing
+  const getInvoiceData = (): InvoiceData | null => {
+    if (!data) return null;
+    return {
+      billNumber: data.bill.billNumber,
+      billingDate: data.context.referenceDate,
+      status: data.bill.status,
+      totalAmount: data.bill.totalAmount,
+      paidAmount: data.bill.paidAmount,
+      dueAmount: data.bill.dueAmount,
+      billItems: data.bill.billItems,
+      payments: data.bill.payments,
+      patient: {
+        name: data.context.patient.name,
+        patientId: data.context.patient.patientId,
+      },
+      doctor: data.context.doctor ? { name: data.context.doctor.name } : null,
+      referenceNumber: data.context.referenceNumber,
+    };
   };
 
   const isPaid = data?.bill.status === "PAID";
@@ -322,21 +338,32 @@ export function TestOrderInvoiceModal({
               <Button variant="outline" onClick={handleClose}>
                 Cancel
               </Button>
-              <Button variant="outline" onClick={handlePrint}>
-                <Printer />
+              <PrintButton
+                contentRef={printRef}
+                documentTitle={`Invoice-${data.bill.billNumber}`}
+                variant="outline"
+              >
+                <LuPrinter className="icon" />
                 Print
-              </Button>
+              </PrintButton>
               {!isPaid && hasDue && (
                 <Button
                   onClick={handleConfirmPayment}
                   isLoading={isSubmitting}
                   disabled={!paymentMethod}
                 >
-                  <LuCheck />
+                  <LuCheck className="icon" />
                   Confirm Payment
                 </Button>
               )}
             </div>
+          </div>
+        )}
+
+        {/* Hidden print content */}
+        {data && getInvoiceData() && (
+          <div className="hidden">
+            <InvoicePrint ref={printRef} data={getInvoiceData()!} />
           </div>
         )}
       </DialogContent>

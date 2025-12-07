@@ -8,6 +8,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { PrintButton } from "@/components/ui/print-button";
 import {
   Select,
   SelectContent,
@@ -16,14 +17,14 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import Spinner from "@/components/ui/spinner";
+import { InvoicePrint, type InvoiceData } from "@/components/print/invoice-print";
 import type { PaymentMethod } from "@/lib/dataTypes";
 import { formatDate } from "@/lib/date-format";
 import { client } from "@/lib/orpc";
 import { createSafeClient } from "@orpc/client";
-import { Printer } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
-import { LuCheck, LuFileText } from "react-icons/lu";
+import { useRef, useState } from "react";
+import { LuCheck, LuFileText, LuPrinter } from "react-icons/lu";
 import { toast } from "sonner";
 
 const safeClient = createSafeClient(client);
@@ -93,6 +94,8 @@ export function ViewOrdersModal({
   const [data, setData] = useState<OrdersData | null>(null);
   const [paymentMethod, setPaymentMethod] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [selectedBillForPrint, setSelectedBillForPrint] = useState<OrderBill | null>(null);
+  const printRef = useRef<HTMLDivElement>(null);
 
   const handleOpen = async () => {
     if (!prescriptionId) return;
@@ -153,14 +156,44 @@ export function ViewOrdersModal({
     setIsSubmitting(false);
   };
 
-  // Handle print (placeholder)
-  const handlePrint = () => {
-    toast.info("Print functionality coming soon");
-  };
+  // Convert bill to InvoiceData for printing
+  const getInvoiceData = (bill: OrderBill): InvoiceData => ({
+    billNumber: bill.billNumber,
+    billingDate: bill.createdAt,
+    status: bill.status,
+    totalAmount: bill.totalAmount,
+    paidAmount: bill.paidAmount,
+    dueAmount: bill.dueAmount,
+    billItems: bill.tests.map((test) => ({
+      id: test.id,
+      itemName: test.name,
+      quantity: 1,
+      unitPrice: test.price,
+      total: test.price,
+    })),
+    payments: bill.payments,
+    patient: data?.prescription.patient
+      ? {
+          name: data.prescription.patient.name,
+          patientId: data.prescription.patient.patientId,
+          phone: data.prescription.patient.phone,
+        }
+      : undefined,
+    doctor: data?.prescription.doctor
+      ? { name: data.prescription.doctor.user.name }
+      : null,
+    referenceNumber: data?.prescription.prescriptionId,
+  });
 
-  // Handle individual invoice print (placeholder)
-  const handlePrintInvoice = (billNumber: string) => {
-    toast.info(`Print invoice ${billNumber} - coming soon`);
+  // Handle individual invoice print
+  const handlePrintInvoice = (bill: OrderBill) => {
+    setSelectedBillForPrint(bill);
+    // Trigger print after state update
+    setTimeout(() => {
+      if (printRef.current) {
+        window.print();
+      }
+    }, 100);
   };
 
   const getStatusVariant = (status: string) => {
@@ -278,9 +311,9 @@ export function ViewOrdersModal({
                         variant="ghost"
                         size="sm"
                         className="h-7 px-2"
-                        onClick={() => handlePrintInvoice(bill.billNumber)}
+                        onClick={() => handlePrintInvoice(bill)}
                       >
-                        <LuFileText className="h-3.5 w-3.5" />
+                        <LuFileText className="size-3.5" />
                       </Button>
                     </div>
                   </div>
@@ -364,21 +397,39 @@ export function ViewOrdersModal({
               <Button variant="outline" onClick={handleClose}>
                 Cancel
               </Button>
-              <Button variant="outline" onClick={handlePrint}>
-                <Printer />
-                Print
-              </Button>
+              {data.bills.length === 1 && (
+                <PrintButton
+                  contentRef={printRef}
+                  documentTitle={`Invoice-${data.bills[0].billNumber}`}
+                  variant="outline"
+                >
+                  <LuPrinter className="icon" />
+                  Print
+                </PrintButton>
+              )}
               {hasUnpaid && (
                 <Button
                   onClick={handleConfirmPayment}
                   isLoading={isSubmitting}
                   disabled={!paymentMethod}
                 >
-                  <LuCheck />
+                  <LuCheck className="icon" />
                   Confirm Payment
                 </Button>
               )}
             </div>
+          </div>
+        )}
+
+        {/* Hidden print content */}
+        {selectedBillForPrint && (
+          <div className="hidden print:block">
+            <InvoicePrint ref={printRef} data={getInvoiceData(selectedBillForPrint)} />
+          </div>
+        )}
+        {data && data.bills.length === 1 && !selectedBillForPrint && (
+          <div className="hidden">
+            <InvoicePrint ref={printRef} data={getInvoiceData(data.bills[0])} />
           </div>
         )}
       </DialogContent>

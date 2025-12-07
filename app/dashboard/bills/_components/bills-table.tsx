@@ -18,6 +18,7 @@ import {
 } from "@/components/ui/dropdown";
 import { Input } from "@/components/ui/input";
 import { Pagination } from "@/components/ui/pagination";
+import { PrintButton } from "@/components/ui/print-button";
 import {
   Select,
   SelectContent,
@@ -25,13 +26,13 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { InvoicePrint, type InvoiceData } from "@/components/print/invoice-print";
 import type { Bill, PaginatedData } from "@/lib/dataTypes";
 import { formatDateTime } from "@/lib/date-format";
 import { ColumnDef } from "@tanstack/react-table";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { LuEllipsisVertical, LuEye, LuPrinter } from "react-icons/lu";
-import { toast } from "sonner";
 import { useDebounceCallback } from "usehooks-ts";
 
 type BillsTableProps = {
@@ -59,6 +60,7 @@ export function BillsTable({ initialData }: BillsTableProps) {
   const [searchTerm, setSearchTerm] = useState(
     searchParams.get("search") || "",
   );
+  const printRef = useRef<HTMLDivElement>(null);
 
   const handleSearchDebounced = useDebounceCallback((value: string) => {
     const params = new URLSearchParams(searchParams);
@@ -81,10 +83,19 @@ export function BillsTable({ initialData }: BillsTableProps) {
     setOpenBillDialog(true);
   };
 
-  const handlePrintBill = () => {
-    // TODO: Implement print bill functionality
-    toast.info("Print bill functionality will be implemented soon");
-  };
+  // Convert Bill to InvoiceData for printing
+  const getInvoiceData = (bill: Bill): InvoiceData => ({
+    billNumber: bill.billNumber,
+    billingDate: bill.billingDate,
+    status: bill.status,
+    totalAmount: bill.totalAmount,
+    paidAmount: bill.paidAmount,
+    dueAmount: bill.dueAmount,
+    discount: bill.discount,
+    billItems: bill.billItems || [],
+    payments: bill.payments,
+    billableType: bill.billableType,
+  });
 
   const handleStatusChange = (value: string) => {
     const params = new URLSearchParams(searchParams);
@@ -200,12 +211,8 @@ export function BillsTable({ initialData }: BillsTableProps) {
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
               <DropdownMenuItem onClick={() => handleViewBill(bill)}>
-                <LuEye />
-                View
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => handlePrintBill()}>
-                <LuPrinter />
-                Print
+                <LuEye className="icon" />
+                View & Print
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
@@ -411,15 +418,27 @@ export function BillsTable({ initialData }: BillsTableProps) {
           )}
           <DialogFooter>
             <Button variant="outline" onClick={() => setOpenBillDialog(false)}>
-              Cancel
+              Close
             </Button>
-            <Button onClick={() => selectedBill && handlePrintBill()}>
-              <LuPrinter />
-              Print Bill
-            </Button>
+            {selectedBill && (
+              <PrintButton
+                contentRef={printRef}
+                documentTitle={`Invoice-${selectedBill.billNumber}`}
+              >
+                <LuPrinter className="icon" />
+                Print Bill
+              </PrintButton>
+            )}
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {/* Hidden print content */}
+      {selectedBill && (
+        <div className="hidden">
+          <InvoicePrint ref={printRef} data={getInvoiceData(selectedBill)} />
+        </div>
+      )}
     </>
   );
 }

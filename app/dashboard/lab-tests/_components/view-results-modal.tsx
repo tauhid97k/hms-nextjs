@@ -18,8 +18,9 @@ import type {
 import { formatDateTime } from "@/lib/date-format";
 import { client } from "@/lib/orpc";
 import { createSafeClient } from "@orpc/client";
+import Link from "next/link";
 import { useState } from "react";
-import { LuPrinter } from "react-icons/lu";
+import { LuFileText } from "react-icons/lu";
 import { toast } from "sonner";
 
 const safeClient = createSafeClient(client);
@@ -299,10 +300,16 @@ export function ViewResultsModal({
               <Button variant="outline" onClick={handleClose}>
                 Close
               </Button>
-              <Button variant="secondary" disabled>
-                <LuPrinter className="mr-2 h-4 w-4" />
-                Print (Coming Soon)
-              </Button>
+              {(result.status === "COMPLETED" ||
+                result.status === "RELEASED" ||
+                result.status === "DELIVERED") && (
+                <Button asChild>
+                  <Link href={`/dashboard/lab-tests/${result.testOrder.id}/report`}>
+                    <LuFileText className="icon" />
+                    Generate Report
+                  </Link>
+                </Button>
+              )}
             </div>
           </div>
         )}
