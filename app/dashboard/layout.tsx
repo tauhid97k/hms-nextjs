@@ -6,7 +6,7 @@ import Header from "./_components/header";
 import Notification from "./_components/notification";
 import Sidebar from "./_components/sidebar";
 
-const DashboardLayout = async ({ children }: LayoutProps<"/dashboard">) => {
+const DashboardLayout = async ({ children }: { children: React.ReactNode }) => {
   const session = await getSession();
 
   if (!session) {

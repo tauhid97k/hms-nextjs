@@ -410,7 +410,7 @@ export const getDefaultTemplate = protectedOS
   });
 
 /**
- * Get active templates for a test type (for selection dropdown)
+ * Get active templates for a test type (for result entry)
  */
 export const getActiveTemplates = protectedOS
   .route({
@@ -426,6 +426,7 @@ export const getActiveTemplates = protectedOS
         id: true,
         name: true,
         isDefault: true,
+        content: true,
       },
       orderBy: [{ isDefault: "desc" }, { name: "asc" }],
     });

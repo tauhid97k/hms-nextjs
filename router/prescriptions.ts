@@ -453,12 +453,18 @@ export const updatePrescription = protectedOS
         },
       });
 
-      // Delete existing items and tests
+      // Delete existing items (medicines can always be replaced)
       await tx.prescription_items.deleteMany({
         where: { prescriptionId: id },
       });
+
+      // For tests, only delete those that haven't been ordered yet
+      // Tests with status ORDERED have linked test_orders and should be preserved
       await tx.prescription_tests.deleteMany({
-        where: { prescriptionId: id },
+        where: {
+          prescriptionId: id,
+          status: "PENDING", // Only delete pending tests
+        },
       });
 
       // Create new items
@@ -475,16 +481,34 @@ export const updatePrescription = protectedOS
         });
       }
 
-      // Create new tests
+      // For tests, get existing ordered test type IDs to avoid duplicates
+      const existingOrderedTests = await tx.prescription_tests.findMany({
+        where: {
+          prescriptionId: id,
+          status: { not: "PENDING" }, // ORDERED, DECLINED, etc.
+        },
+        select: { testTypeId: true },
+      });
+      const orderedTestTypeIds = new Set(
+        existingOrderedTests.map((t) => t.testTypeId),
+      );
+
+      // Create only new tests that aren't already ordered
       if (tests && tests.length > 0) {
-        await tx.prescription_tests.createMany({
-          data: tests.map((test) => ({
-            prescriptionId: id,
-            testTypeId: test.testTypeId,
-            notes: test.notes,
-            isOptional: test.isOptional || false,
-          })),
-        });
+        const newTests = tests.filter(
+          (test) => !orderedTestTypeIds.has(test.testTypeId),
+        );
+
+        if (newTests.length > 0) {
+          await tx.prescription_tests.createMany({
+            data: newTests.map((test) => ({
+              prescriptionId: id,
+              testTypeId: test.testTypeId,
+              notes: test.notes,
+              isOptional: test.isOptional || false,
+            })),
+          });
+        }
       }
 
       // Return updated prescription with relations

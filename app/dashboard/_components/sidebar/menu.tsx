@@ -14,6 +14,7 @@ const SidebarMenu = () => {
               icon={menu.icon}
               title={menu.title}
               baseUrl={menu.baseUrl}
+              urls={menu.submenu.map((s) => s.url)}
             >
               {menu.submenu.map((submenu) => (
                 <MenuCollapsibleItem key={submenu.id} {...submenu} />

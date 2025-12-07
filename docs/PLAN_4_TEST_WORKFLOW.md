@@ -315,13 +315,16 @@ Cron job or scheduled task:
 - [ ] Implement consolidated payment (pay all unpaid at once)
 - [ ] Add Print button (placeholder for print system)
 
-### Phase 2 Tasks (Future)
+### Phase 2 Tasks (✅ Implemented)
 
-- [ ] Update TestStatus enum in schema
-- [ ] Create Lab Reviews dashboard
-- [ ] Implement Update Status modal
-- [ ] Add status change history/audit
-- [ ] Lab technician result entry forms
+- [x] Update TestStatus enum in schema
+- [x] Create Lab Reviews dashboard (`/dashboard/lab-reviews`)
+- [x] Implement Update Status modal
+- [x] Add status change history/audit (meta JSON field)
+- [x] Lab technician result entry forms (Enter Results modal)
+- [x] Test Results router with full CRUD + workflow actions
+- [x] View Results modal
+- [x] Review Result modal (approve/reject)
 
 ### Phase 3 Tasks (Future)
 

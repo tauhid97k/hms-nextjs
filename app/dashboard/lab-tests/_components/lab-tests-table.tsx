@@ -11,7 +11,6 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown";
 import { Input } from "@/components/ui/input";
@@ -29,13 +28,15 @@ import { ColumnDef } from "@tanstack/react-table";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import {
-  LuClipboardList,
   LuEllipsisVertical,
   LuEye,
+  LuFileText,
+  LuPencil,
   LuRefreshCw,
 } from "react-icons/lu";
 import { useDebounceCallback } from "usehooks-ts";
 import { UpdateStatusModal } from "./update-status-modal";
+import { ViewResultsModal } from "./view-results-modal";
 
 // Test order type from getAll endpoint
 type TestOrder = {
@@ -116,7 +117,11 @@ export function LabTestsTable({ initialData, labs }: LabTestsTableProps) {
     searchParams.get("status") || "all",
   );
   const [updateStatusModalOpen, setUpdateStatusModalOpen] = useState(false);
+  const [viewResultsModalOpen, setViewResultsModalOpen] = useState(false);
   const [selectedTestOrder, setSelectedTestOrder] = useState<TestOrder | null>(
+    null,
+  );
+  const [selectedTestOrderId, setSelectedTestOrderId] = useState<string | null>(
     null,
   );
 
@@ -247,24 +252,69 @@ export function LabTestsTable({ initialData, labs }: LabTestsTableProps) {
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
-              <DropdownMenuItem
-                onClick={() => {
-                  setSelectedTestOrder(testOrder);
-                  setUpdateStatusModalOpen(true);
-                }}
-              >
-                <LuRefreshCw className="h-4 w-4" />
-                Update Status
-              </DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem disabled={!hasResult}>
-                <LuEye className="h-4 w-4" />
-                View Report
-              </DropdownMenuItem>
-              <DropdownMenuItem disabled>
-                <LuClipboardList className="h-4 w-4" />
-                Create Report
-              </DropdownMenuItem>
+              {/* Update Status - only for non-completed statuses */}
+              {testOrder.status !== "COMPLETED" &&
+                testOrder.status !== "RELEASED" &&
+                testOrder.status !== "DELIVERED" &&
+                testOrder.status !== "CANCELLED" && (
+                  <DropdownMenuItem
+                    onClick={() => {
+                      setSelectedTestOrder(testOrder);
+                      setUpdateStatusModalOpen(true);
+                    }}
+                  >
+                    <LuRefreshCw className="icon" />
+                    Update Status
+                  </DropdownMenuItem>
+                )}
+              {/* Enter Results - only for IN_PROGRESS tests without results */}
+              {testOrder.status === "IN_PROGRESS" && !hasResult && (
+                <DropdownMenuItem
+                  onClick={() => {
+                    router.push(`/dashboard/lab-tests/${testOrder.id}/enter-results`);
+                  }}
+                >
+                  <LuPencil className="icon" />
+                  Enter Results
+                </DropdownMenuItem>
+              )}
+              {/* Edit Results - for NEEDS_REVISION tests */}
+              {testOrder.status === "NEEDS_REVISION" && hasResult && (
+                <DropdownMenuItem
+                  onClick={() => {
+                    router.push(`/dashboard/lab-tests/${testOrder.id}/enter-results`);
+                  }}
+                >
+                  <LuPencil className="icon" />
+                  Edit Results
+                </DropdownMenuItem>
+              )}
+              {/* View Results - for tests with results */}
+              {hasResult && (
+                <DropdownMenuItem
+                  onClick={() => {
+                    setSelectedTestOrderId(testOrder.id);
+                    setViewResultsModalOpen(true);
+                  }}
+                >
+                  <LuEye className="icon" />
+                  View Results
+                </DropdownMenuItem>
+              )}
+              {/* Generate Report - only for completed tests */}
+              {(testOrder.status === "COMPLETED" ||
+                testOrder.status === "RELEASED" ||
+                testOrder.status === "DELIVERED") &&
+                hasResult && (
+                  <DropdownMenuItem
+                    onClick={() => {
+                      router.push(`/dashboard/lab-tests/${testOrder.id}/report`);
+                    }}
+                  >
+                    <LuFileText className="icon" />
+                    Generate Report
+                  </DropdownMenuItem>
+                )}
             </DropdownMenuContent>
           </DropdownMenu>
         );
@@ -320,6 +370,13 @@ export function LabTestsTable({ initialData, labs }: LabTestsTableProps) {
         testOrder={selectedTestOrder}
         open={updateStatusModalOpen}
         onOpenChange={setUpdateStatusModalOpen}
+      />
+
+      {/* View Results Modal */}
+      <ViewResultsModal
+        testOrderId={selectedTestOrderId}
+        open={viewResultsModalOpen}
+        onOpenChange={setViewResultsModalOpen}
       />
     </>
   );

@@ -3,7 +3,9 @@ import CategoriesTable from "./categories-table";
 
 const CategoriesPage = async ({
   searchParams,
-}: PageProps<"/dashboard/categories">) => {
+}: {
+  searchParams: Promise<{ page?: string; limit?: string; search?: string }>;
+}) => {
   const { page, limit, search } = await searchParams;
 
   const categories = await client.categories.getAll({

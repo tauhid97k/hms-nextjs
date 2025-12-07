@@ -533,3 +533,36 @@ export type TemplateResultData = {
     [rowIdOrFieldId: string]: string;
   };
 };
+
+// Test Result (from database)
+export type TestResult = {
+  id: string;
+  testOrderId: string;
+  templateId: string;
+  initiatedBy: string;
+  resultData: TemplateResultData;
+  status: string;
+  reviewedBy: string | null;
+  reviewNotes: string | null;
+  completedAt: string | Date | null;
+  releasedAt: string | Date | null;
+  deliveredAt: string | Date | null;
+  deliveredTo: string | null;
+  createdAt: string | Date;
+  updatedAt: string | Date;
+  template?: {
+    id: string;
+    name: string;
+    content: TemplateContent;
+  };
+  testOrder?: {
+    id: string;
+    testType: {
+      id: string;
+      name: string;
+      code: string;
+    };
+  };
+  initiatedByUser?: { id: string; name: string };
+  reviewedByUser?: { id: string; name: string } | null;
+};

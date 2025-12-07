@@ -90,6 +90,18 @@ import {
   updateTestOrderStatus,
 } from "./testOrders";
 import {
+  approveTestResult,
+  createTestResult,
+  deliverTestResult,
+  getTestResult,
+  getTestResultByOrder,
+  getTestResultsForReview,
+  rejectTestResult,
+  releaseTestResult,
+  resubmitTestResult,
+  updateTestResult,
+} from "./testResults";
+import {
   createTest,
   deleteTest,
   getTest,
@@ -234,5 +246,17 @@ export const router = {
     setDefault: setDefaultTemplate,
     toggleStatus: toggleTemplateStatus,
     delete: deleteTemplate,
+  },
+  testResults: {
+    getOne: getTestResult,
+    getByOrder: getTestResultByOrder,
+    getForReview: getTestResultsForReview,
+    create: createTestResult,
+    update: updateTestResult,
+    approve: approveTestResult,
+    reject: rejectTestResult,
+    resubmit: resubmitTestResult,
+    release: releaseTestResult,
+    deliver: deliverTestResult,
   },
 };

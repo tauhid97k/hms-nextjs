@@ -12,6 +12,7 @@ type MenuCollapsibleProps = {
   icon: React.ReactNode;
   title: string;
   baseUrl: string;
+  urls?: string[]; // All submenu URLs for active detection
   children: React.ReactNode;
 };
 
@@ -19,10 +20,14 @@ const MenuCollapsible = ({
   icon,
   title,
   baseUrl,
+  urls = [],
   children,
 }: MenuCollapsibleProps) => {
   const pathName = usePathname();
-  const active = pathName.startsWith(baseUrl);
+  // Check if current path matches baseUrl OR any of the submenu URLs
+  const active =
+    pathName.startsWith(baseUrl) ||
+    urls.some((url) => pathName === url || pathName.startsWith(url + "/"));
   const [open, setOpen] = useState(active);
 
   return (

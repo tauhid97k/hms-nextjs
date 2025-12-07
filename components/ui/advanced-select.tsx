@@ -48,7 +48,6 @@ export function AdvancedSelect({
   disabled = false,
   emptyMessage = "No options found.",
   isLoading = false,
-  isClearable = false,
   filterOption,
 }: AdvancedSelectProps) {
   const [open, setOpen] = React.useState(false);
